@@ -260,6 +260,24 @@
     if (!script || total === 0) return false; // no letters — numbers/punctuation only, fine
     return script !== "latin" && letters > total * 0.5;
   }
+  // MyMemory does NOT accept "auto" as a source language — it answers
+  // "'AUTO' IS AN INVALID SOURCE LANGUAGE" — so guess the source from
+  // the text's script instead. Latin-script text can't be guessed
+  // reliably, so MyMemory is skipped for it (the Google services
+  // handle auto-detect fine and run first anyway).
+  const SCRIPT_LANG = {
+    arabic: "ar", devanagari: "hi", bengali: "bn", cyrillic: "ru",
+    cjk: "zh-CN", thai: "th", hebrew: "he", armenian: "hy",
+    georgian: "ka", ethiopic: "am", khmer: "km", lao: "lo",
+    myanmar: "my", sinhala: "si", tamil: "ta", telugu: "te",
+    malayalam: "ml", kannada: "kn", gujarati: "gu", gurmukhi: "pa",
+    greek: "el"
+  };
+  function detectSourceLang(text) {
+    const { script, letters, total } = scriptOf(text);
+    if (!script || letters < total * 0.5) return "";
+    return SCRIPT_LANG[script] || "";
+  }
   // Plain text of a translation box (no swap button, no "(already in …)" note).
   function boxPlainText(box) {
     const clone = box.cloneNode(true);
@@ -303,8 +321,15 @@
         return { out, detected };
       },
       async () => {
+        // MyMemory does NOT accept "auto" as a source language — it
+        // answers "'AUTO' IS AN INVALID SOURCE LANGUAGE". Guess the
+        // source from the text's script instead; skip MyMemory when
+        // the script can't be guessed (Latin text — the Google
+        // services above handle auto-detect and run first anyway).
+        const src = detectSourceLang(text);
+        if (!src) throw new Error("MyMemory needs a known source language");
         const url = "https://api.mymemory.translated.net/get?q="
-          + encodeURIComponent(text) + "&langpair=auto|" + encodeURIComponent(targetLang);
+          + encodeURIComponent(text) + "&langpair=" + src + "|" + encodeURIComponent(targetLang);
         const res = await fetch(url);
         const data = await res.json();
         const out = (data && data.responseData && data.responseData.translatedText || "").trim();
@@ -394,7 +419,45 @@
     return cands.filter(el => !cands.some(other => other !== el && other.contains(el)));
   }
 
+  // ---------- stickers ----------
+  // A sticker is an image, not text — but WhatsApp sometimes attaches
+  // a caption to it, and the sticker image itself can carry a label
+  // (alt / aria-label / title) with real words in it, e.g. the "الله"
+  // calligraphy. Translate a sticker only when it actually contains
+  // known words or a sentence; a wordless sticker gets no button, no
+  // box and no error.
+  function stickerImg(msgEl) {
+    return msgEl.querySelector('[data-testid="sticker"]')
+      || msgEl.querySelector('img[alt="Sticker" i]')
+      || msgEl.querySelector('img[data-testid*="sticker" i]');
+  }
+  function isSticker(msgEl) { return !!stickerImg(msgEl); }
+  function stickerText(msgEl) {
+    const parts = [];
+    msgEl.querySelectorAll("img").forEach(img => {
+      for (const a of ["alt", "aria-label", "title"]) {
+        const v = (img.getAttribute(a) || "").trim();
+        // The generic "Sticker" label is not a word in the sticker.
+        if (v && !/^sticker$/i.test(v)) parts.push(v);
+      }
+    });
+    // A caption typed with the sticker shows up as normal message text.
+    const caption = ownTextFragments(msgEl).map(el => (el.innerText || "").trim()).filter(Boolean).join("\n");
+    if (caption) parts.push(caption);
+    return parts.join(" ").trim();
+  }
+  function hasKnownWords(text) {
+    // At least one word of 2+ letters in any script — emoji,
+    // punctuation and numbers alone do not count.
+    return /\p{L}{2,}/u.test(text || "");
+  }
+
   function getMessageText(msgEl) {
+    // A sticker is an image, not text: translate it only when it
+    // carries known words — a caption, or a label on the image itself
+    // (e.g. the "الله" calligraphy). Otherwise there is nothing to
+    // translate, and trying just fails and shows a useless error.
+    if (isSticker(msgEl)) return stickerText(msgEl);
     // WhatsApp renders text in .selectable-text / .copyable-text spans.
     // Use the message's OWN text — never the quoted text at the top
     // of a swipe-reply — and ALL of it, not just the first fragment.
@@ -433,9 +496,26 @@
   function getMessageTextEl(msgEl) {
     // Insert the translation under the LAST text fragment, so it sits
     // under the whole message instead of in the middle of it.
+    // For a sticker, the translation goes right under the sticker image.
+    if (isSticker(msgEl)) {
+      const img = stickerImg(msgEl);
+      if (img) return img;
+    }
     const frags = ownTextFragments(msgEl);
     if (frags.length) return frags[frags.length - 1];
     return getOwnTextEl(msgEl);
+  }
+
+  // Insert a translation box under a message. When the message has no
+  // text element of its own (a voice note, a textless message),
+  // getMessageTextEl returns the container itself — inserting "after"
+  // it would put the box OUTSIDE the container as a sibling, where
+  // the "existing box" check never finds it, so every tap adds another
+  // identical box. In that case append inside the container instead.
+  function insertBoxUnder(msgEl, box) {
+    const textEl = getMessageTextEl(msgEl);
+    if (textEl && textEl !== msgEl && textEl.parentNode) textEl.parentNode.insertBefore(box, textEl.nextSibling);
+    else msgEl.appendChild(box);
   }
 
   function isOutgoing(msgEl) {
@@ -505,7 +585,11 @@
     if (!list.length) {
       list = Array.from(document.querySelectorAll(".message-in, .message-out"));
     }
-    return list.filter(el => getMessageText(el).length > 1);
+    // Stickers only count when they carry known words — a wordless
+    // sticker gets no Translate button and no auto-translation.
+    // Voice messages have no text to translate, so they get no
+    // Translate button (see isVoiceMessage).
+    return list.filter(el => !isVoiceMessage(el) && (isSticker(el) ? hasKnownWords(stickerText(el)) : getMessageText(el).length > 1));
   }
 
   function findInputBox() {
@@ -646,9 +730,7 @@
       const box = document.createElement("div");
       box.className = "wa-tr-translation" + (isOutgoing(msgEl) ? " wa-tr-out" : " wa-tr-in");
       // Insert directly under the original text
-      const textEl = getMessageTextEl(msgEl);
-      if (textEl && textEl.parentNode) textEl.parentNode.insertBefore(box, textEl.nextSibling);
-      else msgEl.appendChild(box);
+      insertBoxUnder(msgEl, box);
       renderTranslationBox(box, original, translated, settings.myLang);
       btn.textContent = "Hide translation";
     } catch (e) {
@@ -658,9 +740,7 @@
       const box = document.createElement("div");
       box.className = "wa-tr-error";
       box.textContent = "Couldn’t translate — tap Translate to try again.";
-      const textEl = getMessageTextEl(msgEl);
-      if (textEl && textEl.parentNode) textEl.parentNode.insertBefore(box, textEl.nextSibling);
-      else msgEl.appendChild(box);
+      insertBoxUnder(msgEl, box);
       btn.textContent = "Translate";
     } finally {
       btn.disabled = false;
@@ -692,9 +772,7 @@
       box.className = "wa-tr-translation wa-tr-in wa-tr-auto";
       box.dataset.waTrLang = settings.myLang;
       box.textContent = translated;
-      const textEl = getMessageTextEl(msgEl);
-      if (textEl && textEl.parentNode) textEl.parentNode.insertBefore(box, textEl.nextSibling);
-      else msgEl.appendChild(box);
+      insertBoxUnder(msgEl, box);
       return true;
     } catch (e) {
       logAutoSend("auto-translate incoming failed:", e && e.message);
@@ -707,81 +785,19 @@
     const found = list.find(([c]) => c === code);
     return found ? found[1] : code;
   }
+  // Two-letter code for the swap button, e.g. "EN", "AR".
+  function langCode2(code) {
+    if (code === "bn-Latn") return "BL"; // Banglish, so it differs from Bengali (BN)
+    return (code || "").split("-")[0].slice(0, 2).toUpperCase();
+  }
 
   // ---------- translate before sending ----------
-  function ensureComposeButton() {
-    const footer = findFooter();
-    const input = findInputBox();
-    if (!footer || !input) return;
-    const existingBar = footer.querySelector(".wa-tr-compose");
-    if (existingBar) {
-      // Keep the Auto-translate badge in sync when the toggle changes.
-      const oldBadge = existingBar.querySelector(".wa-tr-autosend-badge");
-      if (oldBadge) oldBadge.remove();
-      if (settings.autoSendTranslate) {
-        const badge = document.createElement("span");
-        badge.className = "wa-tr-autosend-badge";
-        badge.textContent = "Auto-translate ON";
-        existingBar.appendChild(badge);
-      }
-      // The label only ever shows the language direction now — keep it
-      // that way, only resetting it when there is no preview for the
-      // current box text.
-      const lbl = existingBar.querySelector(".wa-tr-compose-label");
-      const curText = normText(input.innerText || input.textContent);
-      if (lbl) {
-        if (curText && curText === normText(previewScheduledFor)) {
-          // A preview is pending for this text — don't wipe the label
-          // on every scan.
-        } else if (!previewFor || (curText !== normText(previewFor) && curText !== normText(lastLiveTranslated))) {
-          lbl.textContent = langName(settings.myLang) + " → " + langName(settings.partnerLang);
-        }
-      }
-      return;
-    }
-
-    const bar = document.createElement("div");
-    bar.className = "wa-tr-compose";
-    const label = document.createElement("span");
-    label.className = "wa-tr-compose-label";
-    label.textContent = langName(settings.myLang) + " → " + langName(settings.partnerLang);
-    // Visible proof auto-send is ON in THIS chat (it's per-chat, so
-    // if this badge is missing here, the toggle is off in this chat).
-    if (settings.autoSendTranslate) {
-      const badge = document.createElement("span");
-      badge.className = "wa-tr-autosend-badge";
-      badge.textContent = "Auto-translate ON";
-      bar.appendChild(badge);
-    }
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "wa-tr-compose-btn";
-    btn.textContent = "Translate";
-    btn.title = "Translate what you typed into " + langName(settings.partnerLang) + " before sending";
-    btn.addEventListener("click", async (ev) => {
-      ev.preventDefault();
-      const text = (input.innerText || input.textContent || "").trim();
-      if (!text) { btn.textContent = "Type something first"; setTimeout(() => btn.textContent = "Translate", 1500); return; }
-      btn.disabled = true;
-      btn.textContent = "Translating…";
-      try {
-        const translated = await translateText(text, settings.partnerLang);
-        if (translated && translated.trim().toLowerCase() !== text.trim().toLowerCase()) {
-          pendingAutoSend = { original: text, translated: translated.trim() };
-        }
-        await setInputText(input, translated);
-        btn.textContent = "Translated ✓";
-      } catch (e) {
-        btn.textContent = "Failed — try again";
-      } finally {
-        btn.disabled = false;
-        setTimeout(() => { btn.textContent = "Translate"; label.textContent = langName(settings.myLang) + " → " + langName(settings.partnerLang); }, 1800);
-      }
-    });
-    bar.appendChild(label);
-    bar.appendChild(btn);
-    footer.appendChild(bar);
-  }
+  // The old compose bar (language label + Translate button under the
+  // box) is gone, and so is the swap button that briefly sat under the
+  // box — the swap button now lives up in the header bar with the
+  // other controls (see ensureControlBar). Auto-translate before
+  // sending still runs silently in the background (setupAutoSend),
+  // so Enter still sends translated.
 
   // ---------- floating menu bar (like the user's second screenshot) ----------
   // Dark pill: green "TRANSLATION ON" / grey "TRANSLATION OFF",
@@ -796,10 +812,21 @@
     if (!bar) return;
     const enabled = chatEnabled();
     bar.classList.toggle("wa-tr-bar-off", !enabled);
-    const status = bar.querySelector(".wa-tr-bar-status");
-    if (status) status.textContent = enabled ? "TRANSLATION ON" : "TRANSLATION OFF";
-    const toggle = bar.querySelector(".wa-tr-bar-switch input");
-    if (toggle && toggle.checked !== enabled) toggle.checked = enabled;
+    const logo = bar.querySelector(".wa-tr-bar-logo");
+    if (logo) {
+      logo.title = enabled ? "Translation on — click to turn off for this chat" : "Translation off — click to turn on for this chat";
+      logo.setAttribute("aria-pressed", enabled ? "true" : "false");
+    }
+    const swap = bar.querySelector(".wa-tr-bar-swap");
+    if (swap) {
+      swap.title = "Swap languages (" + langName(settings.myLang) + " ⇄ " + langName(settings.partnerLang) + ")";
+      // Left code = My language, right code = Chat language.
+      const codes = swap.querySelectorAll(".wa-tr-bar-swap-code");
+      if (codes.length === 2) {
+        codes[0].textContent = langCode2(settings.myLang);
+        codes[1].textContent = langCode2(settings.partnerLang);
+      }
+    }
   }
 
   function ensureControlBar() {
@@ -821,19 +848,20 @@
     }
     const bar = document.createElement("div");
     bar.className = "wa-tr-bar";
+    // The logo IS the on/off switch: click it to toggle translation
+    // for this chat. On = full green logo, off = grey-green logo.
     bar.innerHTML =
-      '<span class="wa-tr-bar-dot"></span>' +
-      '<span class="wa-tr-bar-status">TRANSLATION ON</span>' +
-      '<label class="wa-tr-bar-switch" title="Turn translation on / off for this chat">' +
-        '<input type="checkbox"><span class="wa-tr-bar-slider"></span>' +
-      '</label>' +
+      '<button type="button" class="wa-tr-bar-logo" title="Translation on — click to turn off for this chat"><img src="' + chrome.runtime.getURL("icons/icon48.png") + '" alt="Chat Translator"></button>' +
       '<span class="wa-tr-bar-divider"></span>' +
       '<button type="button" class="wa-tr-bar-icon wa-tr-bar-all" title="Translate all visible messages">' + LANG_SVG + '</button>' +
+      '<button type="button" class="wa-tr-bar-swap" title="Swap languages">' +
+        '<span class="wa-tr-bar-swap-code">' + langCode2(settings.myLang) + '</span>' + SWAP_SVG +
+        '<span class="wa-tr-bar-swap-code">' + langCode2(settings.partnerLang) + '</span>' +
+      '</button>' +
       '<button type="button" class="wa-tr-bar-icon wa-tr-bar-settings" title="Translation settings">' + GEAR_SVG + '</button>';
 
-    const toggle = bar.querySelector(".wa-tr-bar-switch input");
-    toggle.addEventListener("change", async () => {
-      await saveChatSetting("enabled", toggle.checked);
+    bar.querySelector(".wa-tr-bar-logo").addEventListener("click", async () => {
+      await saveChatSetting("enabled", !chatEnabled());
       updateControlBar();
       refreshChatState();
     });
@@ -848,6 +876,23 @@
         const btn = m.querySelector(":scope > .wa-tr-btn");
         if (btn) await toggleTranslation(m, btn);
       }
+    });
+    bar.querySelector(".wa-tr-bar-swap").addEventListener("click", async (ev) => {
+      const btn = ev.currentTarget;
+      btn.classList.add("wa-tr-swapping");
+      setTimeout(() => btn.classList.remove("wa-tr-swapping"), 300);
+      const oldMy = settings.myLang;
+      const oldPartner = settings.partnerLang;
+      await saveChatSetting("myLang", oldPartner);
+      await saveChatSetting("partnerLang", oldMy);
+      // The cached send-preview was for the old direction — drop it
+      // and prepare a fresh one for the new direction.
+      previewFor = "";
+      previewTranslated = "";
+      previewScheduledFor = null;
+      clearAllTranslations();
+      refreshChatState();
+      schedulePreview();
     });
     if (header) {
       // Insert just before the header's last child (the video / search /
@@ -871,6 +916,10 @@
       '<option value="' + code + '"' + (code === selected ? ' selected' : '') + '>' + name + '</option>'
     ).join("");
   }
+  // Document listeners that close the panel (added while it is open,
+  // removed when it closes — see closeSettingsPanel).
+  let settingsDocClick = null;
+  let settingsDocKey = null;
   function openSettingsPanel() {
     closeSettingsPanel();
     const backdrop = document.createElement("div");
@@ -934,15 +983,30 @@
     });
     q("#wa-tr-set-autosend").addEventListener("change", async (e) => {
       await saveChatSetting("autoSendTranslate", e.target.checked);
-      refreshChatState(); // updates the Auto-translate ON badge in the compose bar
+      refreshChatState();
     });
     q(".wa-tr-settings-close").addEventListener("click", closeSettingsPanel);
-    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeSettingsPanel(); });
-    backdrop.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSettingsPanel(); });
+    // The backdrop is pointer-events:none (so the chat stays scrollable
+    // while the panel is open), so "click outside to close" lives on
+    // the document instead. Clicks inside the panel or on the header
+    // bar are ignored here — the gear button toggles the panel itself.
+    settingsDocClick = (e) => {
+      if (e.target.closest && e.target.closest(".wa-tr-settings-panel, .wa-tr-bar")) return;
+      closeSettingsPanel();
+    };
+    settingsDocKey = (e) => { if (e.key === "Escape") closeSettingsPanel(); };
+    document.addEventListener("click", settingsDocClick, true);
+    document.addEventListener("keydown", settingsDocKey, true);
   }
   function closeSettingsPanel() {
     const b = document.querySelector(".wa-tr-settings-backdrop");
     if (b) b.remove();
+    if (settingsDocClick) {
+      document.removeEventListener("click", settingsDocClick, true);
+      document.removeEventListener("keydown", settingsDocKey, true);
+      settingsDocClick = null;
+      settingsDocKey = null;
+    }
   }
 
   // ---------- auto-translate before sending ----------
@@ -1179,14 +1243,11 @@
     return boxText;
   }
 
-  // The label under the box shows only the language direction
-  // ("English → Arabic"). The translation itself is never shown before
-  // you send — it is only prepared in the background so sending is instant.
-  function setPreview() {
-    const label = document.querySelector(".wa-tr-compose-label");
-    if (!label) return;
-    label.textContent = langName(settings.myLang) + " → " + langName(settings.partnerLang);
-  }
+  // The translation is never shown before you send — it is only
+  // prepared in the background so sending is instant. (The old
+  // language-direction label under the box is gone with the compose
+  // bar, so this is now a no-op kept for the call sites.)
+  function setPreview() { /* label removed with the compose bar */ }
 
   function schedulePreview() {
     if (!settings.autoSendTranslate || !chatEnabled()) return;
@@ -1243,8 +1304,6 @@
         logAutoSend("preview ready:", JSON.stringify(fullOriginal), "->", JSON.stringify(cleanTranslated));
       } catch (e) {
         logAutoSend("preview failed:", e && e.message);
-        const label = document.querySelector(".wa-tr-compose-label");
-        if (label) label.textContent = langName(settings.myLang) + " → " + langName(settings.partnerLang) + " — translation failed, try again";
         previewFor = fullOriginal;
       } finally {
         previewBusy = false;
@@ -1417,6 +1476,31 @@
   }
 
   // ---------- scanning / observing ----------
+  // ---------- voice messages ----------
+  // A voice note has no text to translate, so it gets no Translate
+  // button — the same as a sticker with no known words. (The voice
+  // transcription feature was removed in v1.46.0.)
+  function isVoiceMessage(msgEl) {
+    if (!msgEl) return false;
+    // The audio element / play button / waveform. WhatsApp does not
+    // always put the <audio> element in the DOM until the note is
+    // played, so check the player controls and the waveform too.
+    // Current WhatsApp (July 2026): data-icon="ptt-status" and the
+    // aria-labels "Voice message" / "Play voice message". Earlier
+    // icon names (audio-play, ptt-play) no longer exist.
+    if (msgEl.querySelector("audio")) return true;
+    if (msgEl.querySelector('[data-testid*="audio"], [data-testid*="ptt"], [data-testid*="waveform"], [data-testid*="voice"]')) return true;
+    if (msgEl.querySelector('[data-icon*="audio"], [data-icon="ptt-status"]')) return true;
+    if (msgEl.querySelector('[aria-label="Voice message"], [aria-label="Play voice message"]')) return true;
+    if (msgEl.querySelector("canvas")) return true; // the waveform
+    // Fallback: the bubble holds only a duration + playback speed
+    // (e.g. "0:33" and "1x") — a text message never looks like that.
+    const lines = (msgEl.innerText || "").split("\n").map(l => l.trim()).filter(Boolean);
+    const hasDuration = lines.some(l => /^\d{1,2}:\d{2}$/.test(l));
+    const hasSpeed = lines.some(l => /^\d+(\.\d+)?x$/.test(l));
+    if (hasDuration && hasSpeed) return true;
+    return false;
+  }
   function scan() {
     applyTheme();
     const title = getChatTitle();
@@ -1432,10 +1516,21 @@
       maybeAttachOriginal(msg);
       if (enabled) {
         ensureTranslateButton(msg);
-        // Re-position every button on every scan — this is what fixes
-        // buttons that were placed on the wrong side earlier.
+        // Re-positioning reads layout for every message, so doing it
+        // on every scan stalls the main thread and makes the popup
+        // animation stutter. Re-position at most once every 3s per
+        // message (and immediately if it was never positioned) — the
+        // button is already placed correctly when it is created, and
+        // a wrong side still gets corrected, just not 4 times a second.
         const btn = msg.querySelector(".wa-tr-btn");
-        if (btn) positionButton(msg, btn);
+        if (btn) {
+          const lastPos = parseInt(msg.dataset.waTrPosAt || "0", 10);
+          const neverPos = !msg.classList.contains("wa-tr-outgoing") && !msg.classList.contains("wa-tr-incoming");
+          if (neverPos || Date.now() - lastPos > 3000) {
+            positionButton(msg, btn);
+            msg.dataset.waTrPosAt = String(Date.now());
+          }
+        }
         // Auto-translate incoming: only mark a message done AFTER the
         // translation succeeds. The old code marked it done first, so a
         // message whose text wasn't loaded yet, or whose translation
@@ -1465,7 +1560,6 @@
       }
     }
     if (enabled) {
-      ensureComposeButton();
       // Re-prepare the preview after a chat reopen / refocus: the draft
       // text is still there but no input event fires, so nothing would
       // translate it in the background — and sending would then have to
@@ -1475,9 +1569,6 @@
       if (curText && curText !== normText(previewFor) && curText !== normText(lastLiveTranslated)) {
         schedulePreview();
       }
-    } else {
-      const bar = document.querySelector(".wa-tr-compose");
-      if (bar) bar.remove();
     }
     ensureControlBar();
     setupAutoSend();
