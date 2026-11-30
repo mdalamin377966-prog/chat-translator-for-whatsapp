@@ -2,53 +2,114 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>WhatsApp Translator — Settings</title>
+<title>Chat Translator for WhatsApp — Settings</title>
 <style>
-  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 640px; margin: 32px auto; padding: 0 20px; color: #111b21; line-height: 1.5; }
-  header { background: #008069; color: #fff; border-radius: 12px; padding: 20px 24px; }
-  header h1 { margin: 0; font-size: 22px; } header p { margin: 4px 0 0; opacity: .9; }
-  h2 { margin-top: 28px; font-size: 17px; }
-  label { display: block; margin: 14px 0; font-weight: 600; }
-  select { display: block; width: 100%; margin-top: 6px; padding: 9px; border: 1px solid #d1d7db; border-radius: 8px; font-size: 15px; }
-  .check { font-weight: 400; display: flex; gap: 8px; align-items: center; }
-  ol li { margin: 8px 0; }
-  .note { background: #f0f2f5; border-radius: 8px; padding: 12px 14px; font-size: 14px; }
-  #status { color: #008069; font-weight: 600; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; max-width: 640px; margin: 32px auto; padding: 0 20px; color: #eaf3ee; line-height: 1.5; background: linear-gradient(180deg, #0e221a 0%, #0a1812 100%); background-attachment: fixed; min-height: 100vh; }
+  header { display: flex; gap: 14px; align-items: center; background: linear-gradient(135deg, #0e7a47, #0a5c36); color: #fff; border-radius: 18px; padding: 18px 22px; box-shadow: 0 4px 16px rgba(0, 0, 0, .4); }
+  .logo { width: 46px; height: 46px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); flex-shrink: 0; }
+  header h1 { margin: 0; font-size: 22px; font-weight: 700; }
+  header p { margin: 4px 0 0; font-size: 13px; opacity: .85; }
+  main { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+  .card { background: linear-gradient(180deg, #1b3228, #16281f); border: 1px solid rgba(255, 255, 255, .07); border-radius: 16px; box-shadow: 0 2px 10px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .05); padding: 18px 20px; }
+  h2 { margin: 0 0 10px; font-size: 17px; font-weight: 700; color: #eaf3ee; }
+  p { margin: 0 0 10px; }
+  .muted { color: #8fa89c; font-size: 14px; }
+  .field { display: block; margin: 12px 0 2px; font-size: 13px; font-weight: 600; color: #9db8ab; }
+  .field select { display: block; width: 100%; margin-top: 6px; padding: 10px 34px 10px 12px; border: 1.5px solid #2a4237; border-radius: 10px; font-size: 15px; color: #eaf3ee; background: #101f18 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8c4b5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 12px center; appearance: none; -webkit-appearance: none; cursor: pointer; transition: border-color .18s ease, box-shadow .18s ease; }
+  .field select:hover { border-color: #1a9e66; }
+  .field select:focus { outline: none; border-color: #1a9e66; box-shadow: 0 0 0 3px rgba(26, 158, 102, .35); }
+  .swap-divider { display: flex; align-items: center; gap: 10px; padding: 8px 0 0; }
+  .swap-line { flex: 1; height: 1px; background: rgba(255, 255, 255, .09); }
+  .swap-btn { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid #1a9e66; background: #16281f; color: #34d399; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); transition: background .18s ease; flex-shrink: 0; }
+  .swap-btn:hover { background: #1d352a; }
+  .swap-btn svg { width: 18px; height: 18px; display: block; transition: transform .25s ease; }
+  .swap-btn.swapping svg { transform: rotate(180deg); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; font-size: 14px; cursor: pointer; }
+  .row + .row { border-top: 1px solid rgba(255, 255, 255, .07); }
+  .row-text { display: flex; flex-direction: column; gap: 2px; }
+  .row-title { font-weight: 600; color: #eaf3ee; }
+  .row-hint { font-size: 12px; color: #8fa89c; }
+  .switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: #3d4f45; border-radius: 999px; transition: .2s; cursor: pointer; }
+  .slider::before { content: ""; position: absolute; width: 20px; height: 20px; left: 2px; top: 2px; background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 1px 3px rgba(0, 0, 0, .4); }
+  .switch input:checked + .slider { background: #1a9e66; }
+  .switch input:checked + .slider::before { transform: translateX(20px); }
+  #status { color: #7ddba8; font-weight: 600; min-height: 20px; margin: 8px 0 0; text-align: center; }
+  ol, ul { margin: 0; padding-left: 20px; }
+  ol li, ul li { margin: 8px 0; color: #c9d8cf; }
+  ol li::marker, ul li::marker { color: #34d399; }
+  ol li strong, ul li strong { color: #eaf3ee; }
+  .note { background: rgba(26, 158, 102, .12); border: 1px solid rgba(26, 158, 102, .3); border-radius: 12px; padding: 12px 14px; font-size: 14px; color: #c9e6d6; margin: 0; }
 </style>
 </head>
 <body>
-  <header><h1>🌐 WhatsApp Translator</h1><p>Chat without language barriers — 70+ languages</p></header>
+  <header>
+    <img class="logo" src="icons/icon48.png" alt="Chat Translator for WhatsApp">
+    <div>
+      <h1>Chat Translator for WhatsApp</h1>
+      <p>Chat without language barriers — 70+ languages</p>
+    </div>
+  </header>
 
-  <h2>Settings — defaults for new chats</h2>
-  <p>Each conversation keeps its own settings in WhatsApp (open a chat, click the gear in its header). The settings below are only the defaults a new chat starts with.</p>
-  <label>Your language — translate incoming messages to
-    <select id="myLang"></select>
-  </label>
-  <label>Chat language — translate outgoing messages to
-    <select id="partnerLang"></select>
-  </label>
-  <label class="check"><input type="checkbox" id="autoTranslate"> Automatic translation — new messages are translated automatically when enabled</label>
-  <label class="check"><input type="checkbox" id="enabled"> Enable translation (you can also enable / disable it per chat from the popup)</label>
-  <p id="status"></p>
+  <main>
+    <section class="card">
+      <h2>Settings — defaults for new chats</h2>
+      <p class="muted">Each conversation keeps its own settings in WhatsApp (open a chat, click the gear in its header). The settings below are only the defaults a new chat starts with.</p>
+      <label class="field">Your language — translate incoming messages to
+        <select id="myLang"></select>
+      </label>
+      <div class="swap-divider">
+        <span class="swap-line"></span>
+        <button id="swapLang" class="swap-btn" title="Swap languages" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L4 7l4 4"/><path d="M4 7h16"/><path d="M16 21l4-4-4-4"/><path d="M20 17H4"/></svg>
+        </button>
+        <span class="swap-line"></span>
+      </div>
+      <label class="field">Chat language — translate outgoing messages to
+        <select id="partnerLang"></select>
+      </label>
+      <label class="row switch-row">
+        <span class="row-text">
+          <span class="row-title">Automatic translation</span>
+          <span class="row-hint">New messages are translated automatically when enabled</span>
+        </span>
+        <span class="switch"><input type="checkbox" id="autoTranslate"><span class="slider"></span></span>
+      </label>
+      <label class="row switch-row">
+        <span class="row-text">
+          <span class="row-title">Enable translation</span>
+          <span class="row-hint">You can also enable / disable it per chat from the popup</span>
+        </span>
+        <span class="switch"><input type="checkbox" id="enabled"><span class="slider"></span></span>
+      </label>
+      <p id="status"></p>
+    </section>
 
-  <h2>How to use</h2>
-  <ol>
-    <li><strong>Translate a message:</strong> hover over any WhatsApp message, click <strong>Translate</strong>, and the translation appears underneath it — just like in the screenshots.</li>
-    <li><strong>Translate before sending:</strong> type in your language in the message box, click <strong>Translate</strong> under the box, and your text is replaced by the translation. Then press Enter to send.</li>
-    <li><strong>Automatic:</strong> turn on Automatic translation in the popup and new incoming messages translate by themselves.</li>
-    <li><strong>Per chat:</strong> open a chat, click the extension icon, and toggle “Enable for this chat”.</li>
-  </ol>
+    <section class="card">
+      <h2>How to use</h2>
+      <ol>
+        <li><strong>Translate a message:</strong> click <strong>Translate</strong> under any WhatsApp message, and the translation appears underneath it — just like in the screenshots.</li>
+        <li><strong>Translate before sending:</strong> type in your language in the message box, click <strong>Translate</strong> under the box, and your text is replaced by the translation. Then press Enter to send.</li>
+        <li><strong>Automatic:</strong> turn on Automatic translation in the popup and new incoming messages translate by themselves.</li>
+        <li><strong>Per chat:</strong> open a chat, click the extension icon, and toggle “Enable for this chat”.</li>
+      </ol>
+    </section>
 
-  <h2>Features</h2>
-  <ul>
-    <li>Support for 70+ languages</li>
-    <li>Per-conversation control</li>
-    <li>Automatic translation</li>
-    <li>Easy, intuitive settings</li>
-    <li>Privacy first — we do not store user data on our servers. Settings stay in your browser.</li>
-  </ul>
+    <section class="card">
+      <h2>Features</h2>
+      <ul>
+        <li>Support for 70+ languages</li>
+        <li>Per-conversation control</li>
+        <li>Automatic translation</li>
+        <li>Easy, intuitive settings</li>
+        <li>Privacy first — we do not store user data on our servers. Settings stay in your browser.</li>
+      </ul>
+    </section>
 
-  <p class="note">Note: translation uses Google Translate’s free web endpoints directly from your browser (with MyMemory as a fallback), so no API key is needed. If Google rate-limits it after very heavy use, wait a moment and try again.</p>
+    <p class="note">Note: translation uses Google Translate’s free web endpoints directly from your browser (with MyMemory as a fallback), so no API key is needed. If Google rate-limits it after very heavy use, wait a moment and try again.</p>
+  </main>
 
   <script src="languages.js"></script>
   <script src="options.js"></script>
