@@ -17,6 +17,15 @@ async function load() {
   $("enabled").checked = !!s.enabled;
 }
 function saved() { $("status").textContent = "Saved ✓"; setTimeout(() => $("status").textContent = "", 2000); }
+$("swapLang").addEventListener("click", async (e) => {
+  const btn = e.currentTarget;
+  btn.classList.add("swapping");
+  setTimeout(() => btn.classList.remove("swapping"), 300);
+  const a = $("myLang").value, b = $("partnerLang").value;
+  $("myLang").value = b; $("partnerLang").value = a;
+  await chrome.storage.sync.set({ myLang: b, partnerLang: a });
+  saved();
+});
 $("myLang").addEventListener("change", async e => { await chrome.storage.sync.set({ myLang: e.target.value }); saved(); });
 $("partnerLang").addEventListener("change", async e => { await chrome.storage.sync.set({ partnerLang: e.target.value }); saved(); });
 $("autoTranslate").addEventListener("change", async e => { await chrome.storage.sync.set({ autoTranslate: e.target.checked }); saved(); });
