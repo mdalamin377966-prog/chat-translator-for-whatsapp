@@ -18,3 +18,9 @@
 ![Translate before sending](screenshots/translate-before-sending.png)
 ![Translate with one click](screenshots/translate-one-click.png)
 ![Chat without language barriers](screenshots/chat-without-barriers.png)
+
+## Download
+
+[Download the extension (v1.29.0)](https://github.com/mdalamin377966-prog/chat-translator-for-whatsapp/raw/main/chat-translator-for-whatsapp-v1.29.zip)
+
+Unzip it, then load it in Chrome at chrome://extensions with Developer mode on → Load unpacked.
