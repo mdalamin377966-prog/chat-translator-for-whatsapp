@@ -11,3 +11,10 @@
 - **Translate all** — translate every visible message at once.
 - **Swipe-replies translate** — quoted replies translate their own text, not the quote.
 - **Privacy first** — no data stored on any server, no account, no API key needed.
+
+## Screenshots
+
+![Features](screenshots/features.png)
+![Translate before sending](screenshots/translate-before-sending.png)
+![Translate with one click](screenshots/translate-one-click.png)
+![Chat without language barriers](screenshots/chat-without-barriers.png)
