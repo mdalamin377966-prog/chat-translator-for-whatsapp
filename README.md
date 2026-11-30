@@ -38,13 +38,32 @@ It is loaded from source as an unpacked extension: there is no build step, no bu
 ![Translate with one click](screenshots/translate-one-click.png)
 ![Chat without language barriers](screenshots/chat-without-barriers.png)
 
+
+---
+
+## What's New in v1.43.1
+
+All the updates since v1.33:
+
+- **v1.43.1 — Duplicate translation boxes fixed.** On a message with no text of its own (a voice message), the translation box was placed outside the message, so every tap added another identical box. The box now goes inside the message, so tapping Translate just shows or hides the one box. Voice messages get no Translate button at all — there is no text to translate.
+- **v1.43.0 — Language codes on the swap button.** The header swap button now shows the two-letter code of each language on either side of the arrows — left is My language, right is Chat language (for example "EN ⇄ AR"), so you always know which language is on which side.
+- **v1.42.0 — Swap button moved to the header.** The swap button now sits in the chat header bar, with the other controls, instead of under the input box.
+- **v1.41.0 — Chat stays scrollable with the settings panel open.** The settings panel no longer blocks mouse-wheel scrolling in the chat.
+- **v1.40.0 — Compose bar removed, swap button added.** The "English → Arabic" bar under the input box is gone; a small circular swap button sits under the input box instead, and it spins 180° when you tap it.
+- **v1.39.0 — Logo is the on/off switch.** The header bar's "TRANSLATION ON" pill is replaced by the extension logo — tap the logo to turn translation on or off for the chat.
+- **v1.38.0 — Settings panel in the dark green theme.** The in-page Translation Settings panel (under the header gear) now matches the dark green theme.
+- **v1.37.0 — Options page in the dark green theme.** The settings page now matches the dark popup: deep green gradient header, dark cards, green toggle switches and a working swap button.
+- **v1.36.0 — Stickers and smoother animation.** A sticker is translated only if it contains real words — a wordless sticker gets no Translate button and no error. Also fixed the "'AUTO' IS AN INVALID SOURCE LANGUAGE" error, and the popup and translation boxes now animate smoothly.
+- **v1.35.0 — Dark green popup.** The popup body is now a dark green gradient with layered dark cards, matching the green header.
+- **v1.34.0 — Popup rebuilt.** Deep green gradient header with the real logo, white cards, styled dropdowns, swap button on the divider between the two language fields, and a gradient button.
+
 ---
 
 ## Installation
 
 ### Download the extension (recommended)
 
-1. Download the latest release: **[Download the extension (v1.33.0)](https://github.com/mdalamin377966-prog/chat-translator-for-whatsapp/raw/main/chat-translator-for-whatsapp-v1.33.zip)**
+1. Download the latest release: **[Download the extension (v1.43.1)](https://github.com/mdalamin377966-prog/chat-translator-for-whatsapp/raw/main/chat-translator-for-whatsapp-v1.43.1.zip)**
 2. Unzip it anywhere on your computer.
 3. Open `chrome://extensions/` and turn on **Developer mode** (top right).
 4. Click **Load unpacked** and select the unzipped folder.
@@ -179,7 +198,7 @@ chat-translator-for-whatsapp/
 │   ├── translate-before-sending.png
 │   ├── translate-one-click.png
 │   └── chat-without-barriers.png
-├── chat-translator-for-whatsapp-v1.33.zip   # Ready-to-install release
+├── chat-translator-for-whatsapp-v1.43.1.zip   # Ready-to-install release
 ├── LICENSE                    # MIT License
 └── README.md                  # This file
 ```
@@ -254,7 +273,7 @@ This project is licensed under the MIT License — see [LICENSE](LICENSE) for de
 
 ## Download
 
-[Download the extension (v1.33.0)](https://github.com/mdalamin377966-prog/chat-translator-for-whatsapp/raw/main/chat-translator-for-whatsapp-v1.33.zip)
+[Download the extension (v1.43.1)](https://github.com/mdalamin377966-prog/chat-translator-for-whatsapp/raw/main/chat-translator-for-whatsapp-v1.43.1.zip)
 
 Unzip it, then load it in Chrome at chrome://extensions with Developer mode on → Load unpacked.
 
