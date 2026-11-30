@@ -1,0 +1,348 @@
+/* WhatsApp Translator — styles injected into web.whatsapp.com
+   Matched to the user's example screenshot (v1.1):
+   - The manual Translate button sits BESIDE the bubble, always visible,
+     on the right for incoming messages and on the left for outgoing ones
+     (so it never runs off the right edge).
+   - The translation box is a LITTLE DARKER than before:
+     light mode #d6d6d6 (was #e9e9eb), dark mode #1d272b, a shade darker
+     than WhatsApp's dark bubble (#202c33 / #242626 in the screenshot).
+*/
+
+/* Message bubbles: make room for the beside-bubble button */
+.wa-tr-msg { position: relative; }
+
+/* Manual Translate button — text only, UNDER the bubble.
+   It used to sit beside the bubble, but there it overlapped WhatsApp's
+   own hover button (the round menu button on a message), as in the
+   user's screenshot. Under the bubble it can never overlap anything.
+   No pill, no border, no background, no shadow — just the word
+   "Translate" (green, so it still reads as a button). */
+.wa-tr-btn {
+  display: block;
+  position: static;
+  transform: none;
+  z-index: 20;
+  padding: 2px 2px 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #00a884;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: none;
+  white-space: nowrap;
+  opacity: .96;
+  transition: opacity .18s ease, text-decoration .18s ease;
+  text-align: right;
+}
+/* No emoji on the button — plain "Translate" text only */
+.wa-tr-btn:hover { background: transparent; opacity: 1; text-decoration: underline; }
+.wa-tr-btn:disabled { opacity: .6; cursor: wait; }
+
+/* Outgoing (my) messages sit on the right — text under the bubble,
+   right-aligned; incoming messages — text under the bubble, left-aligned */
+.wa-tr-msg.wa-tr-outgoing > .wa-tr-btn { text-align: right; margin: 2px 0 0 auto; }
+.wa-tr-msg.wa-tr-incoming > .wa-tr-btn { text-align: left; margin: 2px auto 0 0; }
+
+/* Translation box under the original — a little darker, like the screenshot */
+.wa-tr-translation {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border-top: 1px solid rgba(0,0,0,.12);
+  background: #d6d6d6;
+  color: #111b21;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.wa-tr-translation.wa-tr-out { background: #c4d6bc; }
+.wa-tr-translation.wa-tr-in  { background: #d6d6d6; }
+/* A failed translation is NOT a translation: it has its own class
+   (never .wa-tr-translation), so no code path can mistake it for a
+   finished translation and stop retrying. That is what made some
+   messages never translate after one failed attempt — every later
+   tap just showed/hid the "Couldn't translate" box instead of
+   trying again. */
+.wa-tr-error {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border-top: 1px solid rgba(0,0,0,.12);
+  background: #fdecea;
+  color: #b3261e;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.wa-tr-hidden { display: none !important; }
+
+/* Swap button inside a translation box — shown when the message is
+   already in your language, so you can translate that one message to
+   the other language instead. Text only, like the Translate button. */
+.wa-tr-swap {
+  margin-left: 8px;
+  padding: 2px 4px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #00a884;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+.wa-tr-swap:hover { text-decoration: underline; }
+.wa-tr-swap:disabled { opacity: .6; cursor: wait; }
+
+/* Dark mode (WhatsApp dark theme, as in the user's screenshot):
+   bubble is #202c33 / #242626, so the translation is a shade darker
+   than the bubble, with light text. */
+html.wa-tr-dark-mode .wa-tr-translation,
+html.wa-tr-dark-mode .wa-tr-translation.wa-tr-in,
+html.wa-tr-dark-mode .wa-tr-translation.wa-tr-out {
+  background: #1d272b;
+  color: #e9edef;
+  border-top: 1px solid #374045;
+}
+html.wa-tr-dark-mode .wa-tr-btn {
+  background: transparent;
+  color: #00a884;
+  border: none;
+}
+html.wa-tr-dark-mode .wa-tr-btn:hover { background: transparent; text-decoration: underline; }
+html.wa-tr-dark-mode .wa-tr-error {
+  background: #3a1d1d;
+  color: #f2b8b5;
+  border-top: 1px solid #374045;
+}
+@media (prefers-color-scheme: dark) {
+  /* Fallback if JS has not detected the theme yet */
+  .wa-tr-translation { background: #1d272b; color: #e9edef; }
+  .wa-tr-btn { background: transparent; color: #00a884; border: none; }
+}
+
+/* ---- Floating menu bar — like the user's second screenshot ----
+   Dark pill, green TRANSLATION ON text, a smooth toggle, a settings
+   gear and a translate-all button. No emoji — clean SVG icons only. */
+.wa-tr-bar {
+  /* In the chat header, at the marked empty area — just left of the
+     video / search icons. Compact pill, sits in the header row. */
+  position: static;
+  transform: none;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  margin: 0 8px 0 auto;
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  background: rgba(17, 27, 33, .92);
+  color: #e9edef;
+  box-shadow: 0 4px 18px rgba(0,0,0,.35);
+  backdrop-filter: blur(6px);
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: .08em;
+  font-weight: 600;
+  transition: opacity .25s ease, transform .25s ease;
+  user-select: none;
+}
+/* Fallback if the header cannot be found: float it top-right of the chat,
+   just left of the header icons (right: 190px) */
+.wa-tr-bar.wa-tr-bar-floating {
+  position: absolute;
+  top: 12px;
+  right: 190px;
+  left: auto;
+  margin: 0;
+}
+.wa-tr-bar.wa-tr-bar-off { opacity: .85; }
+.wa-tr-bar-status { color: #25d366; transition: color .2s ease; white-space: nowrap; }
+.wa-tr-bar-off .wa-tr-bar-status { color: #8696a0; }
+.wa-tr-bar-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #25d366; box-shadow: 0 0 0 3px rgba(37,211,102,.18);
+  transition: background .2s ease, box-shadow .2s ease;
+}
+.wa-tr-bar-off .wa-tr-bar-dot { background: #8696a0; box-shadow: 0 0 0 3px rgba(134,150,160,.15); }
+/* Smooth toggle switch */
+.wa-tr-bar-switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; cursor: pointer; }
+.wa-tr-bar-switch input { opacity: 0; width: 0; height: 0; }
+.wa-tr-bar-switch .wa-tr-bar-slider {
+  position: absolute; inset: 0; border-radius: 999px;
+  background: #374045; transition: background .22s ease;
+}
+.wa-tr-bar-switch .wa-tr-bar-slider::before {
+  content: ""; position: absolute; width: 18px; height: 18px;
+  left: 2px; top: 2px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.35);
+  transition: transform .22s ease;
+}
+.wa-tr-bar-switch input:checked + .wa-tr-bar-slider { background: #00a884; }
+.wa-tr-bar-switch input:checked + .wa-tr-bar-slider::before { transform: translateX(16px); }
+.wa-tr-bar-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; padding: 0;
+  border: none; border-radius: 50%;
+  background: transparent; color: #aebac1; cursor: pointer;
+  transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+.wa-tr-bar-icon:hover { background: rgba(255,255,255,.1); color: #fff; transform: scale(1.06); }
+.wa-tr-bar-icon svg { width: 18px; height: 18px; display: block; }
+.wa-tr-bar-divider { width: 1px; height: 20px; background: rgba(255,255,255,.14); }
+
+/* ---- Translation Settings panel (in-page, like the screenshot) ----
+   NOT a centred modal: a dropdown anchored just under the header,
+   top-right under the gear, so the chat stays visible behind it.
+   No dimmed full-screen backdrop — a transparent click-catcher only. */
+.wa-tr-settings-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: transparent;
+}
+.wa-tr-settings-panel {
+  position: absolute;
+  top: 64px;
+  right: 16px;
+  width: min(360px, calc(100vw - 32px));
+  background: #1f2c34;
+  color: #e9edef;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.5);
+  font-family: inherit;
+  animation: wa-tr-slide-down .18s ease;
+}
+@keyframes wa-tr-slide-down { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+.wa-tr-settings-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px;
+}
+.wa-tr-settings-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.wa-tr-settings-close {
+  border: none; background: transparent; color: #aebac1;
+  font-size: 22px; line-height: 1; cursor: pointer; padding: 4px 8px;
+  border-radius: 8px; transition: background .18s ease, color .18s ease;
+}
+.wa-tr-settings-close:hover { background: rgba(255,255,255,.1); color: #fff; }
+.wa-tr-settings-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: #2a3942;
+  border-radius: 12px;
+  padding: 13px 14px;
+  margin-bottom: 10px;
+}
+/* Label on the left, control on the right — like the screenshot.
+   The auto-send description sits under its label, toggle stays right.
+   NOTE: the toggle itself is a <label> too, so it must NOT get flex:1 —
+   that was stretching it full-width. Only the text labels grow. */
+.wa-tr-settings-row > label:not(.wa-tr-settings-toggle) { font-size: 14px; font-weight: 500; line-height: 1.35; flex: 1; min-width: 0; }
+.wa-tr-settings-text { flex: 1; min-width: 0; }
+.wa-tr-settings-text label { display: block; }
+.wa-tr-settings-text p { margin: 6px 0 0; font-size: 12px; color: #aebac1; line-height: 1.45; font-weight: 400; }
+.wa-tr-settings-row select {
+  background: #1f2c34; color: #e9edef;
+  border: 1.5px solid #00a884; border-radius: 10px;
+  padding: 8px 10px; font-size: 14px; font-family: inherit;
+  cursor: pointer; width: 140px; flex-shrink: 0;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.wa-tr-settings-row select:focus { outline: none; box-shadow: 0 0 0 3px rgba(0,168,132,.2); }
+/* Auto-translate ON badge in the compose bar (per-chat proof it's on) */
+.wa-tr-autosend-badge {
+  font-size: 11px; font-weight: 600; color: #00a884;
+  background: rgba(0,168,132,.12); border: 1px solid rgba(0,168,132,.45);
+  border-radius: 999px; padding: 3px 8px; margin-left: 6px; white-space: nowrap;
+}
+/* Hint shown when a message was translated but could not be sent automatically */
+.wa-tr-autosend-hint {
+  display: none; margin: 4px 16px 0; padding: 8px 12px; border-radius: 8px;
+  background: #1f2c34; color: #e9edef; font-size: 13px; text-align: center;
+}
+.wa-tr-autosend-hint.wa-tr-show { display: block; }
+
+/* Swap languages button — between Chat language and My language */
+.wa-tr-swap-row { display: flex; justify-content: center; margin: -2px 0 6px; }
+.wa-tr-swap-btn {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1.5px solid #00a884; background: #1f2c34; color: #00a884;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  padding: 0; transition: background .18s ease;
+}
+.wa-tr-swap-btn:hover { background: rgba(0,168,132,.15); }
+.wa-tr-swap-btn svg { width: 18px; height: 18px; display: block; transition: transform .25s ease; }
+.wa-tr-swap-btn.wa-tr-swapping svg { transform: rotate(180deg); }
+/* Small, smooth toggle: fixed 36×20, never stretches, eased slide */
+.wa-tr-settings-toggle {
+  position: relative; flex: 0 0 36px !important;
+  width: 36px; min-width: 36px; max-width: 36px; height: 20px;
+  cursor: pointer; display: inline-block;
+}
+.wa-tr-settings-toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+.wa-tr-settings-toggle .wa-tr-settings-slider {
+  position: absolute; inset: 0; border-radius: 999px;
+  background: #374045; transition: background .25s cubic-bezier(.4,0,.2,1);
+}
+.wa-tr-settings-toggle .wa-tr-settings-slider::before {
+  content: ""; position: absolute; width: 16px; height: 16px;
+  left: 2px; top: 2px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.35);
+  transition: transform .25s cubic-bezier(.4,0,.2,1);
+  will-change: transform;
+}
+.wa-tr-settings-toggle input:checked + .wa-tr-settings-slider { background: #00a884; }
+.wa-tr-settings-toggle input:checked + .wa-tr-settings-slider::before { transform: translateX(16px); }
+
+/* Same fix for the header bar toggle — small and smooth too */
+.wa-tr-bar-switch { flex: 0 0 36px !important; width: 36px; min-width: 36px; height: 20px; }
+.wa-tr-bar-switch .wa-tr-bar-slider { transition: background .25s cubic-bezier(.4,0,.2,1); }
+.wa-tr-bar-switch .wa-tr-bar-slider::before {
+  width: 16px; height: 16px;
+  transition: transform .25s cubic-bezier(.4,0,.2,1);
+  will-change: transform;
+}
+.wa-tr-bar-switch input:checked + .wa-tr-bar-slider::before { transform: translateX(16px); }
+
+/* Responsive: narrow windows — panel fits, rows stay compact */
+@media (max-width: 480px) {
+  .wa-tr-settings-panel { width: calc(100vw - 24px); right: 12px; top: 56px; padding: 12px; }
+  .wa-tr-settings-row { padding: 10px 12px; gap: 8px; }
+  .wa-tr-settings-row > label:not(.wa-tr-settings-toggle) { font-size: 13px; }
+  .wa-tr-settings-row select { width: 118px; padding: 7px 8px; font-size: 13px; }
+  .wa-tr-bar { gap: 8px; padding: 5px 6px 5px 12px; font-size: 11px; }
+}
+
+/* Compose bar — Translate button under the input box, like screenshot 3 */
+.wa-tr-compose {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 8px;
+}
+.wa-tr-compose-label {
+  font-size: 12px;
+  color: #8696a0;
+  font-weight: 500;
+}
+.wa-tr-compose-btn {
+  padding: 7px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #54656f;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+}
+.wa-tr-compose-btn:hover { background: #41525a; }
+.wa-tr-compose-btn:disabled { opacity: .6; cursor: wait; }

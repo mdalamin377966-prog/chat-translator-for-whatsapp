@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WhatsApp Translator — Settings</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 640px; margin: 32px auto; padding: 0 20px; color: #111b21; line-height: 1.5; }
+  header { background: #008069; color: #fff; border-radius: 12px; padding: 20px 24px; }
+  header h1 { margin: 0; font-size: 22px; } header p { margin: 4px 0 0; opacity: .9; }
+  h2 { margin-top: 28px; font-size: 17px; }
+  label { display: block; margin: 14px 0; font-weight: 600; }
+  select { display: block; width: 100%; margin-top: 6px; padding: 9px; border: 1px solid #d1d7db; border-radius: 8px; font-size: 15px; }
+  .check { font-weight: 400; display: flex; gap: 8px; align-items: center; }
+  ol li { margin: 8px 0; }
+  .note { background: #f0f2f5; border-radius: 8px; padding: 12px 14px; font-size: 14px; }
+  #status { color: #008069; font-weight: 600; }
+</style>
+</head>
+<body>
+  <header><h1>🌐 WhatsApp Translator</h1><p>Chat without language barriers — 70+ languages</p></header>
+
+  <h2>Settings — defaults for new chats</h2>
+  <p>Each conversation keeps its own settings in WhatsApp (open a chat, click the gear in its header). The settings below are only the defaults a new chat starts with.</p>
+  <label>Your language — translate incoming messages to
+    <select id="myLang"></select>
+  </label>
+  <label>Chat language — translate outgoing messages to
+    <select id="partnerLang"></select>
+  </label>
+  <label class="check"><input type="checkbox" id="autoTranslate"> Automatic translation — new messages are translated automatically when enabled</label>
+  <label class="check"><input type="checkbox" id="enabled"> Enable translation (you can also enable / disable it per chat from the popup)</label>
+  <p id="status"></p>
+
+  <h2>How to use</h2>
+  <ol>
+    <li><strong>Translate a message:</strong> hover over any WhatsApp message, click <strong>Translate</strong>, and the translation appears underneath it — just like in the screenshots.</li>
+    <li><strong>Translate before sending:</strong> type in your language in the message box, click <strong>Translate</strong> under the box, and your text is replaced by the translation. Then press Enter to send.</li>
+    <li><strong>Automatic:</strong> turn on Automatic translation in the popup and new incoming messages translate by themselves.</li>
+    <li><strong>Per chat:</strong> open a chat, click the extension icon, and toggle “Enable for this chat”.</li>
+  </ol>
+
+  <h2>Features</h2>
+  <ul>
+    <li>Support for 70+ languages</li>
+    <li>Per-conversation control</li>
+    <li>Automatic translation</li>
+    <li>Easy, intuitive settings</li>
+    <li>Privacy first — we do not store user data on our servers. Settings stay in your browser.</li>
+  </ul>
+
+  <p class="note">Note: translation uses Google Translate’s free web endpoints directly from your browser (with MyMemory as a fallback), so no API key is needed. If Google rate-limits it after very heavy use, wait a moment and try again.</p>
+
+  <script src="languages.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
