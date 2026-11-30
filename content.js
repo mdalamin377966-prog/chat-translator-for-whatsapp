@@ -509,9 +509,11 @@
   }
 
   function findInputBox() {
-    return document.querySelector('div[contenteditable="true"][data-testid="conversation-compose-box-input"]')
-      || document.querySelector('footer div[contenteditable="true"]')
+    return document.querySelector('#main footer div[contenteditable="true"][data-testid="conversation-compose-box-input"]')
+      || document.querySelector('div[contenteditable="true"][data-testid="conversation-compose-box-input"]')
       || document.querySelector('#main footer div[contenteditable="true"]')
+      || document.querySelector('#main div[contenteditable="true"][data-tab="10"]')
+      || document.querySelector('footer div[contenteditable="true"]')
       || document.querySelector('div[contenteditable="true"][data-tab="10"]');
   }
 
@@ -722,18 +724,16 @@
         badge.textContent = "Auto-translate ON";
         existingBar.appendChild(badge);
       }
-      // Don't wipe the translation preview: restore it when the box
-      // still holds the text it was made from, only reset the label
-      // when there is no preview for the current box text.
+      // The label only ever shows the language direction now — keep it
+      // that way, only resetting it when there is no preview for the
+      // current box text.
       const lbl = existingBar.querySelector(".wa-tr-compose-label");
-      const curText = (input.innerText || input.textContent || "").trim();
+      const curText = normText(input.innerText || input.textContent);
       if (lbl) {
-        if (curText && curText === previewFor && previewTranslated) {
-          setPreview(previewTranslated);
-        } else if (curText && previewScheduledFor === curText) {
+        if (curText && curText === normText(previewScheduledFor)) {
           // A preview is pending for this text — don't wipe the label
-          // on every scan or the preview will never be seen.
-        } else if (!previewFor || curText !== previewFor) {
+          // on every scan.
+        } else if (!previewFor || (curText !== normText(previewFor) && curText !== normText(lastLiveTranslated))) {
           lbl.textContent = langName(settings.myLang) + " → " + langName(settings.partnerLang);
         }
       }
@@ -769,7 +769,7 @@
         if (translated && translated.trim().toLowerCase() !== text.trim().toLowerCase()) {
           pendingAutoSend = { original: text, translated: translated.trim() };
         }
-        setInputText(input, translated);
+        await setInputText(input, translated);
         btn.textContent = "Translated ✓";
       } catch (e) {
         btn.textContent = "Failed — try again";
@@ -952,11 +952,15 @@
   let autoSendBusy = false;
   let autoSendBypass = false;
 
+  function normText(s) {
+    return (s || "").replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/\u00A0/g, " ").trim();
+  }
+
   function maybeAttachOriginal(msgEl) {
     if (!pendingAutoSend || !isOutgoing(msgEl)) return;
     if (msgEl.querySelector(".wa-tr-translation")) return;
     const text = getMessageText(msgEl);
-    if (!text || text.trim() !== pendingAutoSend.translated.trim()) return;
+    if (!text || normText(text) !== normText(pendingAutoSend.translated)) return;
     const box = document.createElement("div");
     box.className = "wa-tr-translation wa-tr-out";
     box.textContent = pendingAutoSend.original;
@@ -966,45 +970,30 @@
     pendingAutoSend = null;
   }
 
-  // ---------- auto-translate before sending, v1.11 rewrite ----------
-  // Why the old version did nothing at all: it only translated at the
-  // moment you pressed Enter, then tried to click WhatsApp's Send button
-  // with a single selector ([data-testid="send"]). In the current
-  // WhatsApp Web that button is usually a span[data-icon="send"] /
-  // aria-label="Send" inside a plain button, so the click was never
-  // found, the translated text just sat in the box, and the message
-  // never went out — or, if the Enter handler never ran, it went out
-  // untranslated. This version fixes it three ways:
-  //   1. LIVE TRANSLATE (primary): as you type, when you pause for
-  //      ~1 second, the text is translated in the box, so by the time
-  //      you press Enter / Send, WhatsApp sends the translation with
-  //      its own normal send — no button-clicking needed at all.
-  //   2. ENTER INTERCEPT (backup): if you press Enter before the live
-  //      translate ran, it translates, then tries every known Send
-  //      button selector, then a real Enter key event on the input.
-  //   3. NEVER SWALLOW A MESSAGE: if sending still fails, the
-  //      translated text stays in the box and a hint tells you to
-  //      press Enter again — the next Enter goes straight through.
   function logAutoSend(...args) { try { console.log("[WA-Translator] auto-send:", ...args); } catch (_) {} }
 
   // Find WhatsApp's real Send button, however the current build marks it.
   function findSendButton() {
-    // NOTE: no "footer button:last-of-type" fallback — that is the mic
-    // button when there is no text, and clicking it does nothing while
-    // making us think the message was sent. Only real Send buttons.
-    const el = document.querySelector('[data-testid="send"]')
-      || document.querySelector('button[aria-label="Send"]')
-      || document.querySelector('[aria-label="Send"]')
-      || document.querySelector('span[data-icon="send"]')
-      || document.querySelector('[data-testid="send"] span');
+    // Current WhatsApp Web uses data-icon="wds-ic-send-filled" (older builds
+    // used data-icon="send" or data-testid="send"), wrapped in <button> or [role="button"].
+    const root = document.querySelector("#main footer") || document.querySelector("#main") || document;
+    const el = root.querySelector('[data-icon="wds-ic-send-filled"]')
+      || root.querySelector('span[data-icon="wds-ic-send-filled"]')
+      || root.querySelector('[data-icon="send"]')
+      || root.querySelector('span[data-icon="send"]')
+      || root.querySelector('[data-testid="send"]')
+      || root.querySelector('button[aria-label="Send"]')
+      || root.querySelector('[role="button"][aria-label="Send"]')
+      || root.querySelector('[aria-label="Send"]');
     if (!el) return null;
-    // A span icon is not clickable itself — click its button ancestor.
-    const btn = el.closest ? (el.closest("button") || el) : el;
-    return btn;
+    return el.closest ? (el.closest('button, [role="button"]') || el) : el;
   }
   function isSendButtonTarget(target) {
-    if (!target || !target.closest) return false;
-    return !!target.closest('[data-testid="send"], button[aria-label="Send"], [aria-label="Send"], span[data-icon="send"], [data-icon="send"]');
+    const el = target && target.nodeType === 3 ? target.parentElement : target;
+    if (!el || !el.closest) return false;
+    return !!el.closest(
+      '[data-icon="wds-ic-send-filled"], [data-icon="send"], [data-testid="send"], button[aria-label="Send"], [role="button"][aria-label="Send"], [aria-label="Send"]'
+    );
   }
 
   // Small hint under the input box, e.g. "Translated — press Enter again to send".
@@ -1023,64 +1012,127 @@
     hint._timer = setTimeout(() => hint.classList.remove("wa-tr-show"), 4000);
   }
 
-  // Click the Send button (polls up to ~2s — it only appears once
-  // there is text), then falls back to a real Enter key event on the
-  // input, which WhatsApp's own editor handler picks up.
+  // Click the Send button (polls until Lexical renders/enables it) and
+  // verify the compose box actually cleared so we know it truly sent.
   function clickSendButton() {
     return new Promise((resolve) => {
+      let timer = null;
       let tries = 0;
-      const timer = setInterval(() => {
+      let clicked = false;
+      let postClickChecks = 0;
+      const check = () => {
         tries++;
-        const btn = findSendButton();
-        // The mic button means "no text yet" — wait a little longer.
         const input = findInputBox();
-        const hasText = input && (input.innerText || input.textContent || "").trim().length > 0;
-        if (btn && hasText) {
-          clearInterval(timer);
+        const hasText = input && normText(input.innerText || input.textContent).length > 0;
+
+        if (clicked) {
+          postClickChecks++;
+          if (!hasText) {
+            clearInterval(timer);
+            autoSendBypass = false;
+            autoSendBusy = false;
+            resolve(true);
+            return;
+          }
+          if (postClickChecks === 4) {
+            const btnRetry = findSendButton();
+            if (btnRetry && !btnRetry.disabled && btnRetry.getAttribute("aria-disabled") !== "true") {
+              btnRetry.click();
+            }
+          }
+          if (postClickChecks >= 7) {
+            clearInterval(timer);
+            if (input) {
+              const ev = new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true, composed: true });
+              input.dispatchEvent(ev);
+            }
+            setTimeout(() => {
+              const inp2 = findInputBox();
+              const stillHasText = inp2 && normText(inp2.innerText || inp2.textContent).length > 0;
+              autoSendBypass = false;
+              autoSendBusy = false;
+              resolve(!stillHasText);
+            }, 250);
+          }
+          return;
+        }
+
+        const btn = findSendButton();
+        const btnEnabled = btn && !btn.disabled && btn.getAttribute("aria-disabled") !== "true";
+        if (btnEnabled && hasText) {
           logAutoSend("clicking Send button", btn);
           autoSendBypass = true;
+          clicked = true;
           btn.click();
-          setTimeout(() => { autoSendBypass = false; autoSendBusy = false; }, 800);
-          resolve(true);
-        } else if (tries >= 20) {
+          return;
+        }
+
+        if (tries >= 40) {
           clearInterval(timer);
-          // Fallback: dispatch Enter on the input itself.
-          if (input) {
+          if (input && hasText) {
             logAutoSend("no Send button found — dispatching Enter on input");
             autoSendBypass = true;
             const ev = new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true, composed: true });
             input.dispatchEvent(ev);
-            setTimeout(() => { autoSendBypass = false; autoSendBusy = false; }, 800);
-            resolve(true);
+            setTimeout(() => {
+              const inp2 = findInputBox();
+              const stillHasText = inp2 && normText(inp2.innerText || inp2.textContent).length > 0;
+              autoSendBypass = false;
+              autoSendBusy = false;
+              resolve(!stillHasText);
+            }, 250);
           } else {
-            resolve(false);
+            autoSendBypass = false;
+            autoSendBusy = false;
+            resolve(!hasText);
           }
         }
-      }, 100);
+      };
+      // Click on the first pass — no 100ms wait — then poll twice as
+      // fast while verifying the message went out.
+      check();
+      timer = setInterval(check, 50);
     });
   }
 
   async function handleAutoSend(input) {
     if (autoSendBusy || autoSendBypass) return "busy";
-    // The box always holds your pure original text now (v1.13 preview
-    // never touches it), so translate the whole sentence in one go.
-    const text = (input.innerText || input.textContent || "").trim();
+    const rawText = (input.innerText || input.textContent || "").trim();
+    const text = getLiveOriginal(rawText);
     if (!text) return "empty";
     autoSendBusy = true;
-    logAutoSend("translating", JSON.stringify(text), "->", settings.partnerLang);
     try {
-      const translated = await translateText(text, settings.partnerLang);
-      if (!translated || translated.trim().toLowerCase() === text.trim().toLowerCase()) {
+      // Instant send: the preview already translated this exact text
+      // while you were typing — reuse it, no network wait, so the
+      // message goes out before the translation is ever seen on screen.
+      // Only translate now (slower) when you hit send before the
+      // preview finished.
+      let translated = "";
+      if (previewTranslated && normText(previewFor) === normText(text)) {
+        translated = previewTranslated;
+        logAutoSend("using cached preview translation (instant)");
+      } else {
+        logAutoSend("translating", JSON.stringify(text), "->", settings.partnerLang);
+        translated = await translateText(text, settings.partnerLang);
+      }
+      if (!translated || normText(translated).toLowerCase() === normText(text).toLowerCase()) {
         autoSendBusy = false;
         logAutoSend("already in target language, sending as-is");
         return "same"; // already in the target language — send as-is
       }
-      pendingAutoSend = { original: text, translated: translated.trim() };
-      setInputText(input, translated.trim());
-      logAutoSend("translated to", JSON.stringify(translated.trim()));
+      const cleanTranslated = translated.trim();
+      pendingAutoSend = { original: text, translated: cleanTranslated };
+      lastLiveTranslated = "";
+      liveTranslateOriginal = "";
+      previewFor = "";
+      previewTranslated = "";
+      await setInputText(input, cleanTranslated); // await: Send must not fire before the replacement lands
+      logAutoSend("translated to", JSON.stringify(cleanTranslated));
       const sent = await clickSendButton();
       if (!sent) {
         autoSendBusy = false;
+        lastLiveTranslated = cleanTranslated;
+        liveTranslateOriginal = text;
         logAutoSend("could not send — leaving translated text in the box");
         showAutoSendHint("Translated to " + langName(settings.partnerLang) + " — press Enter again to send");
         autoSendBypass = true; // next Enter goes straight through to WhatsApp
@@ -1095,212 +1147,272 @@
     }
   }
 
-  // Translation PREVIEW while typing (v1.13).
-  //
-  // Why v1.11/v1.12 still failed for sentences: they translated the
-  // first word IN PLACE ("how" -> "كيف"), so the box held MIXED text
-  // ("كيف are you"). Google Translate sees the Arabic, decides the
-  // text is already Arabic, and returns it unchanged — so the rest of
-  // the sentence never translated, and on Enter the fallback sent the
-  // English original. Verified: "كيف are you" -> "كيف are you"
-  // (unchanged), while "how are you" -> "كيف حالك".
-  // Fix: NEVER touch the box while typing. The box always holds your
-  // pure original text. While you type, the translation is shown as a
-  // preview in the compose bar ("English → Arabic: كيف حالك"), so you
-  // can SEE the whole sentence will translate before you send. The
-  // actual translation happens once, at send time, on the full pure
-  // original — no mixed text, no state to drift out of sync.
   let previewTimer = null;
   let previewBusy = false;
   let previewFor = ""; // box text this preview was made from
   let previewTranslated = ""; // the Arabic preview text, kept so it can be restored on refocus / chat reopen
-  let previewScheduledFor = null; // text a pending preview timer was set for — never reset it (see below)
-  // v1.16 — in-place live translation is back, because the live test
-  // proved Enter interception does NOT work in this WhatsApp build:
-  // the preview showed "كيف حالك اليوم؟" but Enter still sent the
-  // English original, as if our keydown listener was never there.
-  // So the Arabic must already be IN the box before Enter is pressed,
-  // and WhatsApp's own Enter then sends it normally — no interception
-  // needed. Original-tracking (v1.12) prevents the mixed-text problem:
-  // the box is never re-translated, only the stored original is.
-  let lastLiveTranslated = ""; // Arabic text currently in the box
-  let liveTranslateOriginal = ""; // the English you actually typed
+  let previewScheduledFor = null; // text a pending preview timer was set for — never reset it
+  let lastLiveTranslated = ""; // translated text currently in the box
+  let liveTranslateOriginal = ""; // the original text you actually typed
   let liveTranslatePending = false;
-  let suppressLiveTranslateUntil = 0;
+  let suppressLiveTranslate = false;
 
   function getLiveOriginal(boxText) {
-    if (lastLiveTranslated && boxText.startsWith(lastLiveTranslated)) {
-      return liveTranslateOriginal + boxText.slice(lastLiveTranslated.length);
+    const cleanBox = normText(boxText);
+    const cleanLast = normText(lastLiveTranslated);
+    if (cleanLast && cleanBox.startsWith(cleanLast)) {
+      const suffix = cleanBox.slice(cleanLast.length).trim();
+      // Box = translation + the original again (a replacement that
+      // appended instead of replacing): don't duplicate the original.
+      if (normText(suffix) === normText(liveTranslateOriginal)) return liveTranslateOriginal;
+      return (liveTranslateOriginal + " " + suffix).replace(/\s{2,}/g, " ").trim();
+    }
+    if (cleanLast && cleanBox.endsWith(cleanLast)) {
+      const prefix = cleanBox.slice(0, cleanBox.length - cleanLast.length).trim();
+      // Box = original + translation (same append failure): the prefix
+      // IS the original again — don't translate it twice.
+      if (normText(prefix) === normText(liveTranslateOriginal)) return liveTranslateOriginal;
+      return (liveTranslateOriginal + " " + prefix).replace(/\s{2,}/g, " ").trim();
     }
     liveTranslateOriginal = boxText;
     lastLiveTranslated = "";
     return boxText;
   }
 
-  function setPreview(text) {
+  // The label under the box shows only the language direction
+  // ("English → Arabic"). The translation itself is never shown before
+  // you send — it is only prepared in the background so sending is instant.
+  function setPreview() {
     const label = document.querySelector(".wa-tr-compose-label");
     if (!label) return;
-    if (!text) {
-      label.textContent = langName(settings.myLang) + " → " + langName(settings.partnerLang);
-      return;
-    }
-    const shown = text.length > 60 ? text.slice(0, 60) + "…" : text;
-    label.textContent = langName(settings.myLang) + " → " + langName(settings.partnerLang) + ": " + shown;
+    label.textContent = langName(settings.myLang) + " → " + langName(settings.partnerLang);
   }
 
   function schedulePreview() {
     if (!settings.autoSendTranslate || !chatEnabled()) return;
-    if (Date.now() < suppressLiveTranslateUntil) return; // input event caused by our own box replacement — ignore it
+    if (suppressLiveTranslate || autoSendBusy || autoSendBypass) return;
     const input = findInputBox();
     if (!input) return;
-    const text = (input.innerText || input.textContent || "").trim();
-    if (!text) { setPreview(""); previewFor = ""; previewTranslated = ""; previewScheduledFor = null; lastLiveTranslated = ""; liveTranslateOriginal = ""; clearTimeout(previewTimer); previewTimer = null; return; }
-    if (text.length < 2 || text === lastLiveTranslated) return; // box already holds the Arabic translation
-    // v1.15 FIX — the v1.14 regression: scan() runs every 5 seconds AND
-    // on every DOM mutation (WhatsApp mutates constantly), and it called
-    // schedulePreview(), which did clearTimeout + setTimeout(600ms) every
-    // time. The timer was therefore reset over and over and NEVER fired,
-    // so no preview appeared and the user pressed Enter on untranslated
-    // text. Never reset a pending timer for the same text.
+    const text = normText(input.innerText || input.textContent);
+    if (!text) {
+      setPreview("");
+      previewFor = "";
+      previewTranslated = "";
+      previewScheduledFor = null;
+      lastLiveTranslated = "";
+      liveTranslateOriginal = "";
+      pendingAutoSend = null;
+      clearTimeout(previewTimer);
+      previewTimer = null;
+      return;
+    }
+    if (text.length < 2 || (lastLiveTranslated && text === normText(lastLiveTranslated))) return;
     if (previewTimer && previewScheduledFor === text) return;
     clearTimeout(previewTimer);
     previewScheduledFor = text;
     previewTimer = setTimeout(async () => {
       previewTimer = null;
       previewScheduledFor = null;
-      if (previewBusy || Date.now() < suppressLiveTranslateUntil) return;
+      if (previewBusy || suppressLiveTranslate || autoSendBusy || autoSendBypass) return;
       const cur = findInputBox();
       if (!cur) return;
-      const curText = (cur.innerText || cur.textContent || "").trim();
-      if (!curText || curText.length < 2 || curText === lastLiveTranslated) return;
-      // Translate the WHOLE stored original, never the mixed box text
-      // ("كيف are you" is returned unchanged by Google).
+      const curText = normText(cur.innerText || cur.textContent);
+      if (!curText || curText.length < 2 || (lastLiveTranslated && curText === normText(lastLiveTranslated))) return;
       const fullOriginal = getLiveOriginal(curText);
       if (!fullOriginal || fullOriginal.length < 2) return;
       previewBusy = true;
       try {
         const translated = await translateText(fullOriginal, settings.partnerLang);
-        if (!translated || translated.trim().toLowerCase() === fullOriginal.trim().toLowerCase()) {
+        if (autoSendBusy || autoSendBypass) return;
+        if (!translated || normText(translated).toLowerCase() === normText(fullOriginal).toLowerCase()) {
           setPreview("");
           previewFor = fullOriginal;
           previewTranslated = "";
           return;
         }
-        // If you typed more while translating, don't throw it away —
-        // re-run for the new full text instead.
         const now = findInputBox();
-        const nowText = now ? (now.innerText || now.textContent || "").trim() : "";
+        const nowText = now ? normText(now.innerText || now.textContent) : "";
         if (nowText !== curText) { liveTranslatePending = true; return; }
-        pendingAutoSend = { original: fullOriginal, translated: translated.trim() };
+        const cleanTranslated = translated.trim();
+        // The preview only prepares the translation in the background,
+        // so it is ready the instant you press send. Nothing is shown
+        // and the box is never touched while you type — the translation
+        // happens only when you send (handleAutoSend on Enter / Send).
         previewFor = fullOriginal;
-        previewTranslated = translated.trim();
-        lastLiveTranslated = translated.trim();
-        liveTranslateOriginal = fullOriginal;
-        logAutoSend("live-translated while typing:", JSON.stringify(fullOriginal), "->", JSON.stringify(translated.trim()));
-        setPreview(translated.trim());
-        // Put the Arabic IN the box now, so WhatsApp's own Enter sends
-        // it — the Enter intercept was proven not to work in this build.
-        suppressLiveTranslateUntil = Date.now() + 800;
-        setInputText(now, translated.trim());
+        previewTranslated = cleanTranslated;
+        logAutoSend("preview ready:", JSON.stringify(fullOriginal), "->", JSON.stringify(cleanTranslated));
       } catch (e) {
         logAutoSend("preview failed:", e && e.message);
-        // Visible failure instead of silence: if translation is down,
-        // the user should see that, not assume the feature is off.
         const label = document.querySelector(".wa-tr-compose-label");
         if (label) label.textContent = langName(settings.myLang) + " → " + langName(settings.partnerLang) + " — translation failed, try again";
         previewFor = fullOriginal;
       } finally {
         previewBusy = false;
-        if (liveTranslatePending) {
+        if (liveTranslatePending && !autoSendBusy && !autoSendBypass) {
           liveTranslatePending = false;
           setTimeout(schedulePreview, 300);
+        } else {
+          liveTranslatePending = false;
         }
       }
-    }, 600);
+    }, 300);
   }
 
   let autoSendWired = false;
   function setupAutoSend() {
     if (autoSendWired) return;
     autoSendWired = true;
-    // Preview while typing — never touches the box.
     document.addEventListener("input", (e) => {
+      if (suppressLiveTranslate) return;
       const input = findInputBox();
       if (!input || !input.contains(e.target)) return;
       schedulePreview();
     }, true);
-    // Document-level, capture phase — works whether the user presses
-    // Enter or clicks the Send button, and survives WhatsApp recreating
-    // the input box (the old per-input listener did not).
-    document.addEventListener("keydown", async (e) => {
-      if (e.key !== "Enter" || e.shiftKey || autoSendBypass) return;
+    // Attach on window in capture phase so this ALWAYS runs before
+    // WhatsApp Web's document / #app / Lexical handlers.
+    window.addEventListener("keydown", async (e) => {
+      if ((e.key !== "Enter" && e.code !== "Enter" && e.code !== "NumpadEnter") || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || autoSendBypass) return;
       const input = findInputBox();
-      if (!input || !input.contains(e.target)) return;
+      if (!input || (!input.contains(e.target) && !input.contains(document.activeElement))) return;
       if (!settings.autoSendTranslate || !chatEnabled()) return;
-      // Box already holds the Arabic translation (live-translated while
-      // typing) — let WhatsApp send it normally. This is now the main
-      // path, since the intercept below was proven unreliable.
-      const boxText = (input.innerText || input.textContent || "").trim();
-      if (boxText && boxText === lastLiveTranslated) { lastLiveTranslated = ""; liveTranslateOriginal = ""; return; }
+      const boxText = normText(input.innerText || input.textContent);
+      if (!boxText) return;
+      if (lastLiveTranslated && boxText === normText(lastLiveTranslated)) {
+        lastLiveTranslated = "";
+        liveTranslateOriginal = "";
+        previewFor = "";
+        previewTranslated = "";
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
+      if (autoSendBusy) return;
+      clearTimeout(previewTimer);
+      previewTimer = null;
+      previewScheduledFor = null;
       const result = await handleAutoSend(input);
       if (result === "failed" || result === "same") {
         if (result === "failed") {
-          // Don't silently send English and leave the user thinking the
-          // feature is off — say the translation itself failed.
-          showAutoSendHint("Translation failed — check connection, sending in English");
+          showAutoSendHint("Translation failed — check connection, sending original");
         }
-        // Translation failed / not needed — send the original text.
         autoSendBypass = true;
         const sent = await clickSendButton();
         if (!sent) { autoSendBypass = false; autoSendBusy = false; }
       }
-      // "sent" and "not-sent" need no further action: "not-sent" already
-      // left the translated text in the box with a hint to press Enter.
     }, true);
-    document.addEventListener("click", async (e) => {
+    window.addEventListener("click", async (e) => {
       if (autoSendBypass) return;
       if (!isSendButtonTarget(e.target)) return;
       const input = findInputBox();
       if (!input) return;
       if (!settings.autoSendTranslate || !chatEnabled()) return;
-      const clickBoxText = (input.innerText || input.textContent || "").trim();
-      if (clickBoxText && clickBoxText === lastLiveTranslated) { lastLiveTranslated = ""; liveTranslateOriginal = ""; return; }
+      const clickBoxText = normText(input.innerText || input.textContent);
+      if (!clickBoxText) return;
+      if (lastLiveTranslated && clickBoxText === normText(lastLiveTranslated)) {
+        lastLiveTranslated = "";
+        liveTranslateOriginal = "";
+        previewFor = "";
+        previewTranslated = "";
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
+      if (autoSendBusy) return;
+      clearTimeout(previewTimer);
+      previewTimer = null;
+      previewScheduledFor = null;
       const result = await handleAutoSend(input);
       if (result === "failed" || result === "same") {
+        if (result === "failed") {
+          showAutoSendHint("Translation failed — check connection, sending original");
+        }
         autoSendBypass = true;
-        const btn = findSendButton();
-        if (btn) btn.click();
-        setTimeout(() => { autoSendBypass = false; autoSendBusy = false; }, 800);
+        const sent = await clickSendButton();
+        if (!sent) { autoSendBypass = false; autoSendBusy = false; }
       }
     }, true);
   }
 
-  function setInputText(input, text) {
-    input.focus();
-    // WhatsApp uses a React-controlled contenteditable — execCommand is the
-    // reliable way to make it register the change.
-    document.execCommand("selectAll", false, null);
-    const ok = document.execCommand("insertText", false, text);
-    if (!ok) {
+  // Replace the compose box text.
+  //
+  // THE BUG this fixes: the old version selected all and called
+  // execCommand("insertText") in the same synchronous tick. WhatsApp's
+  // Lexical editor keeps its own selection state, synced from the DOM
+  // selection only asynchronously (on `selectionchange`, which fires as
+  // a separate task) — so at insert time Lexical's cursor was still the
+  // old one at the end of the text, and the translation was APPENDED
+  // after the original instead of replacing it. Every live-translate
+  // preview then re-translated the growing box and appended again, so
+  // the box ended up as "how are you doing today?" + the Arabic
+  // translation 6 times — and that is what got sent. The delete / paste
+  // fallbacks had the same flaw, and the direct textContent fallback
+  // was skipped for Lexical editors, so no path ever replaced the text.
+  // Now: select all, WAIT a tick for Lexical to sync its internal
+  // selection, then insert — and verify, retrying with a fresh
+  // selection if the box still doesn't match.
+  async function setInputText(input, text) {
+    suppressLiveTranslate = true;
+    try {
+      input.focus();
+      const selectAllInInput = () => {
+        const sel = window.getSelection();
+        if (sel) {
+          const range = document.createRange();
+          range.selectNodeContents(input);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+        document.execCommand("selectAll", false, null);
+      };
+      const tick = () => new Promise(r => setTimeout(r, 0));
+      const readBox = () => normText(input.innerText || input.textContent);
+      const want = normText(text);
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        selectAllInInput();
+        await tick(); // let Lexical sync its internal selection first
+        document.execCommand("insertText", false, text);
+        await tick();
+        if (readBox() === want) return;
+        // Still wrong (appended, or nothing changed): clear the box
+        // with a delete, then paste the text in.
+        logAutoSend("setInputText retry: box still holds", JSON.stringify(readBox()));
+        selectAllInInput();
+        await tick();
+        document.execCommand("delete", false, null);
+        await tick();
+        try {
+          const dt = new DataTransfer();
+          dt.setData("text/plain", text);
+          input.dispatchEvent(new ClipboardEvent("paste", {
+            bubbles: true,
+            cancelable: true,
+            clipboardData: dt
+          }));
+        } catch (_) { /* ignore */ }
+        await tick();
+        if (readBox() === want) return;
+      }
+      // Last resort: replace the DOM contents directly and tell
+      // Lexical about it with an input event. Previously this was
+      // skipped for Lexical editors, which left no working path when
+      // every execCommand attempt appended instead of replacing.
       input.textContent = text;
       input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
-    }
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    // Verify the replacement actually took — if the box still holds the
-    // old text, try once more; a silent failure here is exactly how a
-    // message ends up being sent in English.
-    const after = (input.innerText || input.textContent || "").trim();
-    if (after !== text.trim()) {
-      logAutoSend("setInputText retry: box still holds", JSON.stringify(after));
-      document.execCommand("selectAll", false, null);
-      document.execCommand("insertText", false, text);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
+      try {
+        const sel = window.getSelection();
+        if (sel) {
+          const range = document.createRange();
+          range.selectNodeContents(input);
+          range.collapse(false);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      } catch (_) { /* ignore */ }
+    } finally {
+      setTimeout(() => { suppressLiveTranslate = false; }, 50);
     }
   }
 
@@ -1354,15 +1466,13 @@
     }
     if (enabled) {
       ensureComposeButton();
-      // Restore the preview after a chat reopen / refocus: the compose
-      // bar is recreated with the plain "English → Arabic" label, and
-      // no input event fires to rebuild the preview, so the Arabic
-      // preview vanished even though the draft text was still there.
+      // Re-prepare the preview after a chat reopen / refocus: the draft
+      // text is still there but no input event fires, so nothing would
+      // translate it in the background — and sending would then have to
+      // wait on the network instead of using the cached translation.
       const input = findInputBox();
-      const curText = input ? (input.innerText || input.textContent || "").trim() : "";
-      if (curText && curText === previewFor && previewTranslated) {
-        setPreview(previewTranslated);
-      } else if (curText && curText !== previewFor) {
+      const curText = input ? normText(input.innerText || input.textContent) : "";
+      if (curText && curText !== normText(previewFor) && curText !== normText(lastLiveTranslated)) {
         schedulePreview();
       }
     } else {
