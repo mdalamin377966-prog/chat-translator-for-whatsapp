@@ -46,7 +46,9 @@
 .wa-tr-msg.wa-tr-outgoing > .wa-tr-btn { text-align: right; margin: 2px 0 0 auto; }
 .wa-tr-msg.wa-tr-incoming > .wa-tr-btn { text-align: left; margin: 2px auto 0 0; }
 
-/* Translation box under the original — a little darker, like the screenshot */
+/* Translation box under the original — a little darker, like the screenshot.
+   It fades/slides in with transform + opacity only (composited, so it
+   never janks), same as the settings panel below. */
 .wa-tr-translation {
   margin-top: 6px;
   padding: 8px 10px;
@@ -58,9 +60,13 @@
   line-height: 1.4;
   white-space: pre-wrap;
   word-break: break-word;
+  will-change: transform, opacity;
+  animation: wa-tr-fade-in .25s cubic-bezier(.2, .8, .2, 1);
 }
+@keyframes wa-tr-fade-in { from { opacity: 0; transform: translate3d(0, -4px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
 .wa-tr-translation.wa-tr-out { background: #c4d6bc; }
 .wa-tr-translation.wa-tr-in  { background: #d6d6d6; }
+
 /* A failed translation is NOT a translation: it has its own class
    (never .wa-tr-translation), so no code path can mistake it for a
    finished translation and stop retrying. That is what made some
@@ -78,6 +84,8 @@
   line-height: 1.4;
   white-space: pre-wrap;
   word-break: break-word;
+  will-change: transform, opacity;
+  animation: wa-tr-fade-in .25s cubic-bezier(.2, .8, .2, 1);
 }
 .wa-tr-hidden { display: none !important; }
 
@@ -165,29 +173,26 @@ html.wa-tr-dark-mode .wa-tr-error {
   margin: 0;
 }
 .wa-tr-bar.wa-tr-bar-off { opacity: .85; }
-.wa-tr-bar-status { color: #25d366; transition: color .2s ease; white-space: nowrap; }
-.wa-tr-bar-off .wa-tr-bar-status { color: #8696a0; }
-.wa-tr-bar-dot {
-  width: 8px; height: 8px; border-radius: 50%;
-  background: #25d366; box-shadow: 0 0 0 3px rgba(37,211,102,.18);
-  transition: background .2s ease, box-shadow .2s ease;
+/* The logo IS the on/off switch: click it to toggle translation for
+   this chat. On = full green logo, off = grey-green (desaturated). */
+.wa-tr-bar-logo {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; padding: 0;
+  border: none; border-radius: 8px;
+  background: transparent; cursor: pointer; flex-shrink: 0;
+  transition: transform .18s ease;
 }
-.wa-tr-bar-off .wa-tr-bar-dot { background: #8696a0; box-shadow: 0 0 0 3px rgba(134,150,160,.15); }
-/* Smooth toggle switch */
-.wa-tr-bar-switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; cursor: pointer; }
-.wa-tr-bar-switch input { opacity: 0; width: 0; height: 0; }
-.wa-tr-bar-switch .wa-tr-bar-slider {
-  position: absolute; inset: 0; border-radius: 999px;
-  background: #374045; transition: background .22s ease;
+.wa-tr-bar-logo:hover { transform: scale(1.08); }
+.wa-tr-bar-logo img {
+  width: 28px; height: 28px; border-radius: 7px; display: block;
+  box-shadow: 0 0 0 2px rgba(26,158,102,.45);
+  transition: filter .25s ease, box-shadow .25s ease, opacity .25s ease;
 }
-.wa-tr-bar-switch .wa-tr-bar-slider::before {
-  content: ""; position: absolute; width: 18px; height: 18px;
-  left: 2px; top: 2px; border-radius: 50%; background: #fff;
-  box-shadow: 0 1px 3px rgba(0,0,0,.35);
-  transition: transform .22s ease;
+.wa-tr-bar-off .wa-tr-bar-logo img {
+  filter: grayscale(.75) brightness(.85);
+  opacity: .75;
+  box-shadow: 0 0 0 2px rgba(134,150,160,.35);
 }
-.wa-tr-bar-switch input:checked + .wa-tr-bar-slider { background: #00a884; }
-.wa-tr-bar-switch input:checked + .wa-tr-bar-slider::before { transform: translateX(16px); }
 .wa-tr-bar-icon {
   display: inline-flex; align-items: center; justify-content: center;
   width: 30px; height: 30px; padding: 0;
@@ -197,6 +202,21 @@ html.wa-tr-dark-mode .wa-tr-error {
 }
 .wa-tr-bar-icon:hover { background: rgba(255,255,255,.1); color: #fff; transform: scale(1.06); }
 .wa-tr-bar-icon svg { width: 18px; height: 18px; display: block; }
+/* Swap button in the header bar: two-letter codes on both sides of
+   the arrows (left = My language, right = Chat language), so you can
+   see which language is on which side. Spins 180° on every tap. */
+.wa-tr-bar-swap {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 30px; padding: 0 8px;
+  border: none; border-radius: 999px;
+  background: rgba(255,255,255,.08); color: #d1e7dd; cursor: pointer;
+  font-size: 11px; font-weight: 700; letter-spacing: .02em;
+  transition: background .18s ease, transform .18s ease;
+}
+.wa-tr-bar-swap:hover { background: rgba(255,255,255,.16); transform: scale(1.04); }
+.wa-tr-bar-swap svg { width: 14px; height: 14px; display: block; transition: transform .25s ease; }
+.wa-tr-bar-swap.wa-tr-swapping svg { transform: rotate(180deg); }
+.wa-tr-bar-swap-code { line-height: 1; }
 .wa-tr-bar-divider { width: 1px; height: 20px; background: rgba(255,255,255,.14); }
 
 /* ---- Translation Settings panel (in-page, like the screenshot) ----
@@ -208,36 +228,50 @@ html.wa-tr-dark-mode .wa-tr-error {
   inset: 0;
   z-index: 9999;
   background: transparent;
+  /* Let clicks and the mouse wheel pass through to WhatsApp underneath,
+     so the chat stays scrollable while the panel is open. The panel
+     itself re-enables pointer events below. */
+  pointer-events: none;
 }
 .wa-tr-settings-panel {
   position: absolute;
   top: 64px;
   right: 16px;
   width: min(360px, calc(100vw - 32px));
-  background: #1f2c34;
-  color: #e9edef;
+  pointer-events: auto;
+  background: linear-gradient(180deg, #1b3228, #16281f);
+  color: #eaf3ee;
+  border: 1px solid rgba(255,255,255,.07);
   border-radius: 16px;
   padding: 16px;
-  box-shadow: 0 12px 40px rgba(0,0,0,.5);
+  box-shadow: 0 16px 48px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05);
   font-family: inherit;
-  animation: wa-tr-slide-down .18s ease;
+  /* Smooth, GPU-only animation: transform + opacity are composited,
+     so the panel slides in without repainting. will-change builds
+     the layer up front instead of mid-animation, which is what made
+     it stutter on a busy chat. */
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  animation: wa-tr-slide-down .24s cubic-bezier(.2, .8, .2, 1);
 }
-@keyframes wa-tr-slide-down { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes wa-tr-slide-down { from { opacity: 0; transform: translate3d(0, -10px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
 .wa-tr-settings-head {
   display: flex; align-items: center; justify-content: space-between;
   margin-bottom: 14px;
 }
 .wa-tr-settings-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
 .wa-tr-settings-close {
-  border: none; background: transparent; color: #aebac1;
+  border: none; background: transparent; color: #8fa89c;
   font-size: 22px; line-height: 1; cursor: pointer; padding: 4px 8px;
   border-radius: 8px; transition: background .18s ease, color .18s ease;
 }
 .wa-tr-settings-close:hover { background: rgba(255,255,255,.1); color: #fff; }
 .wa-tr-settings-row {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  background: #2a3942;
+  background: linear-gradient(180deg, #1e352b, #182b21);
+  border: 1px solid rgba(255,255,255,.06);
   border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.04);
   padding: 13px 14px;
   margin-bottom: 10px;
 }
@@ -248,25 +282,22 @@ html.wa-tr-dark-mode .wa-tr-error {
 .wa-tr-settings-row > label:not(.wa-tr-settings-toggle) { font-size: 14px; font-weight: 500; line-height: 1.35; flex: 1; min-width: 0; }
 .wa-tr-settings-text { flex: 1; min-width: 0; }
 .wa-tr-settings-text label { display: block; }
-.wa-tr-settings-text p { margin: 6px 0 0; font-size: 12px; color: #aebac1; line-height: 1.45; font-weight: 400; }
+.wa-tr-settings-text p { margin: 6px 0 0; font-size: 12px; color: #8fa89c; line-height: 1.45; font-weight: 400; }
 .wa-tr-settings-row select {
-  background: #1f2c34; color: #e9edef;
-  border: 1.5px solid #00a884; border-radius: 10px;
-  padding: 8px 10px; font-size: 14px; font-family: inherit;
+  background: #101f18 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8c4b5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 10px center;
+  color: #eaf3ee;
+  border: 1.5px solid #2a4237; border-radius: 10px;
+  padding: 8px 30px 8px 10px; font-size: 14px; font-family: inherit;
   cursor: pointer; width: 140px; flex-shrink: 0;
+  appearance: none; -webkit-appearance: none;
   transition: border-color .18s ease, box-shadow .18s ease;
 }
-.wa-tr-settings-row select:focus { outline: none; box-shadow: 0 0 0 3px rgba(0,168,132,.2); }
-/* Auto-translate ON badge in the compose bar (per-chat proof it's on) */
-.wa-tr-autosend-badge {
-  font-size: 11px; font-weight: 600; color: #00a884;
-  background: rgba(0,168,132,.12); border: 1px solid rgba(0,168,132,.45);
-  border-radius: 999px; padding: 3px 8px; margin-left: 6px; white-space: nowrap;
-}
+.wa-tr-settings-row select:hover { border-color: #1a9e66; }
+.wa-tr-settings-row select:focus { outline: none; border-color: #1a9e66; box-shadow: 0 0 0 3px rgba(26,158,102,.35); }
 /* Hint shown when a message was translated but could not be sent automatically */
 .wa-tr-autosend-hint {
   display: none; margin: 4px 16px 0; padding: 8px 12px; border-radius: 8px;
-  background: #1f2c34; color: #e9edef; font-size: 13px; text-align: center;
+  background: #16281f; border: 1px solid rgba(255,255,255,.07); color: #eaf3ee; font-size: 13px; text-align: center;
 }
 .wa-tr-autosend-hint.wa-tr-show { display: block; }
 
@@ -274,11 +305,11 @@ html.wa-tr-dark-mode .wa-tr-error {
 .wa-tr-swap-row { display: flex; justify-content: center; margin: -2px 0 6px; }
 .wa-tr-swap-btn {
   width: 32px; height: 32px; border-radius: 50%;
-  border: 1.5px solid #00a884; background: #1f2c34; color: #00a884;
+  border: 1.5px solid #1a9e66; background: #16281f; color: #34d399;
   cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
-  padding: 0; transition: background .18s ease;
+  padding: 0; box-shadow: 0 2px 8px rgba(0,0,0,.4); transition: background .18s ease;
 }
-.wa-tr-swap-btn:hover { background: rgba(0,168,132,.15); }
+.wa-tr-swap-btn:hover { background: #1d352a; }
 .wa-tr-swap-btn svg { width: 18px; height: 18px; display: block; transition: transform .25s ease; }
 .wa-tr-swap-btn.wa-tr-swapping svg { transform: rotate(180deg); }
 /* Small, smooth toggle: fixed 36×20, never stretches, eased slide */
@@ -290,7 +321,7 @@ html.wa-tr-dark-mode .wa-tr-error {
 .wa-tr-settings-toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
 .wa-tr-settings-toggle .wa-tr-settings-slider {
   position: absolute; inset: 0; border-radius: 999px;
-  background: #374045; transition: background .25s cubic-bezier(.4,0,.2,1);
+  background: #3d4f45; transition: background .25s cubic-bezier(.4,0,.2,1);
 }
 .wa-tr-settings-toggle .wa-tr-settings-slider::before {
   content: ""; position: absolute; width: 16px; height: 16px;
@@ -299,18 +330,8 @@ html.wa-tr-dark-mode .wa-tr-error {
   transition: transform .25s cubic-bezier(.4,0,.2,1);
   will-change: transform;
 }
-.wa-tr-settings-toggle input:checked + .wa-tr-settings-slider { background: #00a884; }
+.wa-tr-settings-toggle input:checked + .wa-tr-settings-slider { background: #1a9e66; }
 .wa-tr-settings-toggle input:checked + .wa-tr-settings-slider::before { transform: translateX(16px); }
-
-/* Same fix for the header bar toggle — small and smooth too */
-.wa-tr-bar-switch { flex: 0 0 36px !important; width: 36px; min-width: 36px; height: 20px; }
-.wa-tr-bar-switch .wa-tr-bar-slider { transition: background .25s cubic-bezier(.4,0,.2,1); }
-.wa-tr-bar-switch .wa-tr-bar-slider::before {
-  width: 16px; height: 16px;
-  transition: transform .25s cubic-bezier(.4,0,.2,1);
-  will-change: transform;
-}
-.wa-tr-bar-switch input:checked + .wa-tr-bar-slider::before { transform: translateX(16px); }
 
 /* Responsive: narrow windows — panel fits, rows stay compact */
 @media (max-width: 480px) {
@@ -320,29 +341,3 @@ html.wa-tr-dark-mode .wa-tr-error {
   .wa-tr-settings-row select { width: 118px; padding: 7px 8px; font-size: 13px; }
   .wa-tr-bar { gap: 8px; padding: 5px 6px 5px 12px; font-size: 11px; }
 }
-
-/* Compose bar — Translate button under the input box, like screenshot 3 */
-.wa-tr-compose {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px 8px;
-}
-.wa-tr-compose-label {
-  font-size: 12px;
-  color: #8696a0;
-  font-weight: 500;
-}
-.wa-tr-compose-btn {
-  padding: 7px 18px;
-  border: none;
-  border-radius: 8px;
-  background: #54656f;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 500;
-  font-family: inherit;
-  cursor: pointer;
-}
-.wa-tr-compose-btn:hover { background: #41525a; }
-.wa-tr-compose-btn:disabled { opacity: .6; cursor: wait; }
