@@ -10,60 +10,17 @@
     <img class="logo" src="icons/icon48.png" alt="Chat Translator for WhatsApp">
     <div class="header-text">
       <h1>Chat Translator for WhatsApp</h1>
-      <p>Chat without language barriers</p>
+      <p>Settings</p>
     </div>
   </header>
 
   <main>
-    <section class="card chat-card">
-      <span class="card-label">Current chat</span>
-      <strong id="chatName">— open WhatsApp Web —</strong>
+    <section class="wa-banner">
+      <p>Translation happens inside WhatsApp Web — this popup is only settings.</p>
+      <button id="openWhatsApp" class="primary wa-open" type="button">Open WhatsApp Web →</button>
     </section>
-
-    <section class="card">
-      <label class="row switch-row">
-        <span class="row-text">
-          <span class="row-title">Enable for this chat</span>
-        </span>
-        <span class="switch"><input type="checkbox" id="chatEnabled"><span class="slider"></span></span>
-      </label>
-      <label class="row switch-row">
-        <span class="row-text">
-          <span class="row-title">Automatic translation</span>
-          <span class="row-hint">New messages are translated as they arrive.</span>
-        </span>
-        <span class="switch"><input type="checkbox" id="autoTranslate"><span class="slider"></span></span>
-      </label>
-    </section>
-
-    <section class="card lang-card">
-      <label class="field">
-        <span>Your language — translate incoming to</span>
-        <select id="myLang"></select>
-      </label>
-      <div class="swap-divider">
-        <span class="swap-line"></span>
-        <button id="swapLang" class="swap-btn" title="Swap languages" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L4 7l4 4"/><path d="M4 7h16"/><path d="M16 21l4-4-4-4"/><path d="M20 17H4"/></svg>
-        </button>
-        <span class="swap-line"></span>
-      </div>
-      <label class="field">
-        <span>Chat language — translate outgoing to</span>
-        <select id="partnerLang"></select>
-      </label>
-    </section>
-
-    <button id="translateAll" class="primary">Translate all visible messages</button>
-    <p id="status" class="status"></p>
   </main>
 
-  <footer>
-    <a href="#" id="openOptions">Settings &amp; how to use →</a>
-    <span class="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Privacy first — no data stored on our servers</span>
-  </footer>
-
-  <script src="languages.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
