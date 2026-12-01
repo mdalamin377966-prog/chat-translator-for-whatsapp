@@ -33,11 +33,13 @@ It is loaded from source as an unpacked extension: there is no build step, no bu
 
 ## Screenshots
 
-![Features](screenshots/features.png)
-![Translate before sending](screenshots/translate-before-sending.png)
-![Translate with one click](screenshots/translate-one-click.png)
-![Chat without language barriers](screenshots/chat-without-barriers.png)
-
+![Translate a message in one click](screenshots/translate-one-click-hq-bar.png)
+![Translate incoming messages automatically](screenshots/translate-incoming-automatically-hq-bar.png)
+![Translate before you send](screenshots/translate-before-you-send-hq-bar.png)
+![Swap languages in one tap](screenshots/swap-languages.png)
+![Settings for each chat](screenshots/per-chat-settings.png)
+![Translate the whole chat in one tap](screenshots/translate-all.png)
+![70+ languages, including Banglish](screenshots/languages-banglish.png)
 
 ---
 
@@ -197,10 +199,13 @@ chat-translator-for-whatsapp/
 │   ├── icon48.png
 │   └── icon128.png
 ├── screenshots/               # Screenshots used in this README
-│   ├── features.png
-│   ├── translate-before-sending.png
-│   ├── translate-one-click.png
-│   └── chat-without-barriers.png
+│   ├── translate-one-click-hq-bar.png
+│   ├── translate-incoming-automatically-hq-bar.png
+│   ├── translate-before-you-send-hq-bar.png
+│   ├── swap-languages.png
+│   ├── per-chat-settings.png
+│   ├── translate-all.png
+│   └── languages-banglish.png
 ├── chat-translator-for-whatsapp-v1.43.4.zip   # Ready-to-install release
 ├── LICENSE                    # MIT License
 └── README.md                  # This file
