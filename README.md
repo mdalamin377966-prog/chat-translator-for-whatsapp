@@ -41,10 +41,13 @@ It is loaded from source as an unpacked extension: there is no build step, no bu
 
 ---
 
-## What's New in v1.43.1
+## What's New in v1.43.4
 
 All the updates since v1.33:
 
+- **v1.43.4 — Popup stripped to a signpost.** The popup is now just the header and an "Open WhatsApp Web" button — all the settings controls are gone from it, so nobody can mistake the popup for the app. The settings still live inside WhatsApp Web (the Translation Settings panel) and on the options page.
+- **v1.43.3 — Popup says "Settings" and points to WhatsApp Web.** The header tagline is now "Settings", and the note became a prominent banner with a green "Open WhatsApp Web" button that jumps straight to WhatsApp Web (or switches to the tab if it is already open).
+- **v1.43.2 — Popup explains itself.** A note at the top of the popup: "This is just settings — translation happens inside WhatsApp Web. Open WhatsApp Web and tap Translate under any message."
 - **v1.43.1 — Duplicate translation boxes fixed.** On a message with no text of its own (a voice message), the translation box was placed outside the message, so every tap added another identical box. The box now goes inside the message, so tapping Translate just shows or hides the one box. Voice messages get no Translate button at all — there is no text to translate.
 - **v1.43.0 — Language codes on the swap button.** The header swap button now shows the two-letter code of each language on either side of the arrows — left is My language, right is Chat language (for example "EN ⇄ AR"), so you always know which language is on which side.
 - **v1.42.0 — Swap button moved to the header.** The swap button now sits in the chat header bar, with the other controls, instead of under the input box.
@@ -63,7 +66,7 @@ All the updates since v1.33:
 
 ### Download the extension (recommended)
 
-1. Download the latest release: **[Download the extension (v1.43.1)](https://github.com/mdalamin377966-prog/chat-translator-for-whatsapp/raw/main/chat-translator-for-whatsapp-v1.43.1.zip)**
+1. Download the latest release: **[Download the extension (v1.43.4)](https://github.com/mdalamin377966-prog/chat-translator-for-whatsapp/raw/main/chat-translator-for-whatsapp-v1.43.4.zip)**
 2. Unzip it anywhere on your computer.
 3. Open `chrome://extensions/` and turn on **Developer mode** (top right).
 4. Click **Load unpacked** and select the unzipped folder.
@@ -153,8 +156,8 @@ Use the toggle in the chat header to turn translation on or off for the chat you
 
 ```
 ┌─────────────────────────────────────┐
-│   popup.html / options.html         │  Settings UI
-│  - Languages, toggles, per-chat     │
+│   popup.html / options.html         │  Popup (signpost to WhatsApp Web)
+│  - options.html: settings UI         │  / Options page (settings)
 └─────────────┬───────────────────────┘
               │ chrome.storage.sync
               ▼
@@ -198,7 +201,7 @@ chat-translator-for-whatsapp/
 │   ├── translate-before-sending.png
 │   ├── translate-one-click.png
 │   └── chat-without-barriers.png
-├── chat-translator-for-whatsapp-v1.43.1.zip   # Ready-to-install release
+├── chat-translator-for-whatsapp-v1.43.4.zip   # Ready-to-install release
 ├── LICENSE                    # MIT License
 └── README.md                  # This file
 ```
@@ -273,7 +276,7 @@ This project is licensed under the MIT License — see [LICENSE](LICENSE) for de
 
 ## Download
 
-[Download the extension (v1.43.1)](https://github.com/mdalamin377966-prog/chat-translator-for-whatsapp/raw/main/chat-translator-for-whatsapp-v1.43.1.zip)
+[Download the extension (v1.43.4)](https://github.com/mdalamin377966-prog/chat-translator-for-whatsapp/raw/main/chat-translator-for-whatsapp-v1.43.4.zip)
 
 Unzip it, then load it in Chrome at chrome://extensions with Developer mode on → Load unpacked.
 
