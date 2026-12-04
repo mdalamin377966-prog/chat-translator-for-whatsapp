@@ -294,6 +294,8 @@ html.wa-tr-dark-mode .wa-tr-error {
 }
 .wa-tr-settings-row select:hover { border-color: #1a9e66; }
 .wa-tr-settings-row select:focus { outline: none; border-color: #1a9e66; box-shadow: 0 0 0 3px rgba(26,158,102,.35); }
+.wa-tr-bug-link { color: #34d399; font-size: 13px; text-decoration: none; cursor: pointer; }
+.wa-tr-bug-link:hover { text-decoration: underline; }
 /* Hint shown when a message was translated but could not be sent automatically */
 .wa-tr-autosend-hint {
   display: none; margin: 4px 16px 0; padding: 8px 12px; border-radius: 8px;

@@ -42,6 +42,20 @@
   ol li::marker, ul li::marker { color: #34d399; }
   ol li strong, ul li strong { color: #eaf3ee; }
   .note { background: rgba(26, 158, 102, .12); border: 1px solid rgba(26, 158, 102, .3); border-radius: 12px; padding: 12px 14px; font-size: 14px; color: #c9e6d6; margin: 0; }
+  textarea { width: 100%; padding: 10px 12px; border: 1.5px solid #2a4237; border-radius: 10px; background: #101f18; color: #eaf3ee; font-size: 14px; font-family: inherit; resize: vertical; }
+  textarea::placeholder { color: #7d8f85; }
+  .bug-input { width: 100%; padding: 10px 12px; border: 1.5px solid #2a4237; border-radius: 10px; background: #101f18; color: #eaf3ee; font-size: 14px; font-family: inherit; }
+  .bug-input::placeholder { color: #7d8f85; }
+  .bug-label { display: block; margin: 12px 0 6px; font-size: 13px; font-weight: 600; color: #9db8ab; }
+  .bug-meta { font-size: 12px; color: #8fa89c; margin-top: 10px; }
+  .bug-status { font-size: 14px; font-weight: 600; min-height: 20px; margin-top: 10px; }
+  .bug-file { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .bug-file span { font-size: 12px; color: #8fa89c; }
+  .bug-attach { padding: 9px 16px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .15); background: rgba(255, 255, 255, .05); color: #eaf3ee; font-size: 13px; cursor: pointer; transition: background .15s ease, transform .15s ease; }
+  .bug-attach:hover { background: rgba(255, 255, 255, .1); transform: translateY(-1px); }
+  .bug-send { padding: 11px 22px; border: none; border-radius: 12px; background: linear-gradient(135deg, #1a9e66, #0a5c36); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .15); transition: transform .15s ease, box-shadow .15s ease, filter .15s ease; }
+  .bug-send:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .bug-send:disabled { opacity: .6; cursor: wait; transform: none; }
 </style>
 </head>
 <body>
@@ -108,10 +122,30 @@
       </ul>
     </section>
 
+    <section class="card" id="bug-report">
+      <h2>Report a bug</h2>
+      <p class="muted">Something not working? Tell me what happened — it takes a minute. No sign-in needed.</p>
+      <label class="bug-label" for="bugWhat">What happened? *</label>
+      <textarea id="bugWhat" rows="4" placeholder="Describe the bug — what went wrong?"></textarea>
+      <label class="bug-label" for="bugSteps">Steps to reproduce (optional)</label>
+      <textarea id="bugSteps" rows="2" placeholder="What did you click or do before it happened?"></textarea>
+      <label class="bug-label" for="bugEmail">Your email (optional)</label>
+      <input type="text" class="bug-input" id="bugEmail" placeholder="Only if you want a reply">
+      <div class="bug-file">
+        <button class="bug-attach" id="bugAttachBtn" type="button">Attach screenshot</button>
+        <span id="bugFileName">No file chosen</span>
+        <input type="file" id="bugFile" accept="image/png,image/jpeg" style="display:none">
+      </div>
+      <p class="bug-meta" id="bugMeta"></p>
+      <div style="margin-top:12px"><button class="bug-send" id="bugSend" type="button">Send bug report</button></div>
+      <p class="bug-status" id="bugStatus"></p>
+    </section>
+
     <p class="note">Note: translation uses Google Translate’s free web endpoints directly from your browser (with MyMemory as a fallback), so no API key is needed. If Google rate-limits it after very heavy use, wait a moment and try again.</p>
   </main>
 
   <script src="languages.js"></script>
   <script src="options.js"></script>
+  <script src="bug-report.js"></script>
 </body>
 </html>

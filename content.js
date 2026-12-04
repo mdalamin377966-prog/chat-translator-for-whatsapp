@@ -802,10 +802,48 @@
   // ---------- floating menu bar (like the user's second screenshot) ----------
   // Dark pill: green "TRANSLATION ON" / grey "TRANSLATION OFF",
   // a smooth toggle, a settings gear and a translate-all button.
-  // No emoji — clean SVG icons only.
-  const GEAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
-  const LANG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg>';
-  const SWAP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L4 7l4 4"/><path d="M4 7h16"/><path d="M16 21l4-4-4-4"/><path d="M20 17H4"/></svg>';
+  // No emoji — clean SVG icons only. Icons are built with DOM APIs
+  // (createElementNS), never innerHTML, so reviewers see no unsafe
+  // HTML insertion.
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function svgIcon(shapes) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    for (const [tag, attrs] of shapes) {
+      const child = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) child.setAttribute(k, v);
+      svg.appendChild(child);
+    }
+    return svg;
+  }
+  const GEAR_SHAPES = [
+    ["circle", { cx: "12", cy: "12", r: "3" }],
+    ["path", { d: "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" }]
+  ];
+  const LANG_SHAPES = [
+    ["path", { d: "M5 8l6 6" }],
+    ["path", { d: "M4 14l6-6 2-3" }],
+    ["path", { d: "M2 5h12" }],
+    ["path", { d: "M7 2h1" }],
+    ["path", { d: "M22 22l-5-10-5 10" }],
+    ["path", { d: "M14 18h6" }]
+  ];
+  const SWAP_SHAPES = [
+    ["path", { d: "M8 3L4 7l4 4" }],
+    ["path", { d: "M4 7h16" }],
+    ["path", { d: "M16 21l4-4-4-4" }],
+    ["path", { d: "M20 17H4" }]
+  ];
 
   function updateControlBar() {
     const bar = document.querySelector(".wa-tr-bar");
@@ -850,34 +888,52 @@
     bar.className = "wa-tr-bar";
     // The logo IS the on/off switch: click it to toggle translation
     // for this chat. On = full green logo, off = grey-green logo.
-    bar.innerHTML =
-      '<button type="button" class="wa-tr-bar-logo" title="Translation on — click to turn off for this chat"><img src="' + chrome.runtime.getURL("icons/icon48.png") + '" alt="Chat Translator"></button>' +
-      '<span class="wa-tr-bar-divider"></span>' +
-      '<button type="button" class="wa-tr-bar-icon wa-tr-bar-all" title="Translate all visible messages">' + LANG_SVG + '</button>' +
-      '<button type="button" class="wa-tr-bar-swap" title="Swap languages">' +
-        '<span class="wa-tr-bar-swap-code">' + langCode2(settings.myLang) + '</span>' + SWAP_SVG +
-        '<span class="wa-tr-bar-swap-code">' + langCode2(settings.partnerLang) + '</span>' +
-      '</button>' +
-      '<button type="button" class="wa-tr-bar-icon wa-tr-bar-settings" title="Translation settings">' + GEAR_SVG + '</button>';
+    // Built with DOM APIs, not innerHTML.
+    const logoBtn = el("button", "wa-tr-bar-logo");
+    logoBtn.type = "button";
+    logoBtn.title = "Translation on — click to turn off for this chat";
+    const logoImg = el("img");
+    logoImg.src = chrome.runtime.getURL("icons/icon48.png");
+    logoImg.alt = "WhatsApp Translator";
+    logoBtn.appendChild(logoImg);
+    bar.appendChild(logoBtn);
+    bar.appendChild(el("span", "wa-tr-bar-divider"));
+    const allBtn = el("button", "wa-tr-bar-icon wa-tr-bar-all");
+    allBtn.type = "button";
+    allBtn.title = "Translate all visible messages";
+    allBtn.appendChild(svgIcon(LANG_SHAPES));
+    bar.appendChild(allBtn);
+    const swapBtn = el("button", "wa-tr-bar-swap");
+    swapBtn.type = "button";
+    swapBtn.title = "Swap languages";
+    swapBtn.appendChild(el("span", "wa-tr-bar-swap-code", langCode2(settings.myLang)));
+    swapBtn.appendChild(svgIcon(SWAP_SHAPES));
+    swapBtn.appendChild(el("span", "wa-tr-bar-swap-code", langCode2(settings.partnerLang)));
+    bar.appendChild(swapBtn);
+    const settingsBtn = el("button", "wa-tr-bar-icon wa-tr-bar-settings");
+    settingsBtn.type = "button";
+    settingsBtn.title = "Translation settings";
+    settingsBtn.appendChild(svgIcon(GEAR_SHAPES));
+    bar.appendChild(settingsBtn);
 
-    bar.querySelector(".wa-tr-bar-logo").addEventListener("click", async () => {
+    logoBtn.addEventListener("click", async () => {
       await saveChatSetting("enabled", !chatEnabled());
       updateControlBar();
       refreshChatState();
     });
-    bar.querySelector(".wa-tr-bar-settings").addEventListener("click", () => {
+    settingsBtn.addEventListener("click", () => {
       // Gear toggles the dropdown panel (click again to close it)
       if (document.querySelector(".wa-tr-settings-backdrop")) closeSettingsPanel();
       else openSettingsPanel();
     });
-    bar.querySelector(".wa-tr-bar-all").addEventListener("click", async () => {
+    allBtn.addEventListener("click", async () => {
       for (const m of findMessages()) {
         if (m.querySelector(".wa-tr-translation")) continue;
         const btn = m.querySelector(":scope > .wa-tr-btn");
         if (btn) await toggleTranslation(m, btn);
       }
     });
-    bar.querySelector(".wa-tr-bar-swap").addEventListener("click", async (ev) => {
+    swapBtn.addEventListener("click", async (ev) => {
       const btn = ev.currentTarget;
       btn.classList.add("wa-tr-swapping");
       setTimeout(() => btn.classList.remove("wa-tr-swapping"), 300);
@@ -911,10 +967,25 @@
   }
 
   // ---------- in-page Translation Settings panel (like the screenshot) ----------
-  function langOptionsHtml(selected) {
-    return (window.WA_TRANSLATOR_LANGS || []).map(([code, name]) =>
-      '<option value="' + code + '"' + (code === selected ? ' selected' : '') + '>' + name + '</option>'
-    ).join("");
+  function fillLangOptions(select, selected) {
+    for (const [code, name] of (window.WA_TRANSLATOR_LANGS || [])) {
+      const opt = document.createElement("option");
+      opt.value = code;
+      opt.textContent = name;
+      if (code === selected) opt.selected = true;
+      select.appendChild(opt);
+    }
+  }
+  function toggleRow(labelText) {
+    const row = el("div", "wa-tr-settings-row");
+    row.appendChild(el("label", null, labelText));
+    const toggle = el("label", "wa-tr-settings-toggle");
+    const input = el("input");
+    input.type = "checkbox";
+    toggle.appendChild(input);
+    toggle.appendChild(el("span", "wa-tr-settings-slider"));
+    row.appendChild(toggle);
+    return { row, input };
   }
   // Document listeners that close the panel (added while it is open,
   // removed when it closes — see closeSettingsPanel).
@@ -924,47 +995,92 @@
     closeSettingsPanel();
     const backdrop = document.createElement("div");
     backdrop.className = "wa-tr-settings-backdrop";
-    backdrop.innerHTML =
-      '<div class="wa-tr-settings-panel" role="dialog" aria-label="Translation Settings">' +
-        '<div class="wa-tr-settings-head"><h2>Translation Settings</h2>' +
-        '<button type="button" class="wa-tr-settings-close" title="Close">×</button></div>' +
-        '<div class="wa-tr-settings-row"><label>Enable translation for this chat</label>' +
-          '<label class="wa-tr-settings-toggle"><input type="checkbox" id="wa-tr-set-enabled"><span class="wa-tr-settings-slider"></span></label></div>' +
-        '<div class="wa-tr-settings-row"><label>Chat language</label>' +
-          '<select id="wa-tr-set-partner">' + langOptionsHtml(settings.partnerLang) + '</select></div>' +
-        '<div class="wa-tr-swap-row"><button type="button" class="wa-tr-swap-btn" id="wa-tr-set-swap" title="Swap languages">' + SWAP_SVG + '</button></div>' +
-        '<div class="wa-tr-settings-row"><label>My language</label>' +
-          '<select id="wa-tr-set-my">' + langOptionsHtml(settings.myLang) + '</select></div>' +
-        '<div class="wa-tr-settings-row"><label>Automatically translate incoming messages</label>' +
-          '<label class="wa-tr-settings-toggle"><input type="checkbox" id="wa-tr-set-auto"><span class="wa-tr-settings-slider"></span></label></div>' +
-        '<div class="wa-tr-settings-row"><div class="wa-tr-settings-text"><label>Automatically translate my messages before sending</label>' +
-          '<p>Your message is translated and sent right away, so you won\'t see the translation before it goes out. The original stays under the sent message.</p></div>' +
-          '<label class="wa-tr-settings-toggle"><input type="checkbox" id="wa-tr-set-autosend"><span class="wa-tr-settings-slider"></span></label></div>' +
-      '</div>';
+    // Built with DOM APIs, not innerHTML.
+    const panel = el("div", "wa-tr-settings-panel");
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", "Translation Settings");
+    const head = el("div", "wa-tr-settings-head");
+    head.appendChild(el("h2", null, "Translation Settings"));
+    const closeBtn = el("button", "wa-tr-settings-close", "×");
+    closeBtn.type = "button";
+    closeBtn.title = "Close";
+    head.appendChild(closeBtn);
+    panel.appendChild(head);
+    const enabledRow = toggleRow("Enable translation for this chat");
+    enabledRow.input.id = "wa-tr-set-enabled";
+    panel.appendChild(enabledRow.row);
+    const partnerRow = el("div", "wa-tr-settings-row");
+    partnerRow.appendChild(el("label", null, "Chat language"));
+    const partnerSelect = el("select");
+    partnerSelect.id = "wa-tr-set-partner";
+    fillLangOptions(partnerSelect, settings.partnerLang);
+    partnerRow.appendChild(partnerSelect);
+    panel.appendChild(partnerRow);
+    const swapRow = el("div", "wa-tr-swap-row");
+    const swapBtn = el("button", "wa-tr-swap-btn");
+    swapBtn.type = "button";
+    swapBtn.id = "wa-tr-set-swap";
+    swapBtn.title = "Swap languages";
+    swapBtn.appendChild(svgIcon(SWAP_SHAPES));
+    swapRow.appendChild(swapBtn);
+    panel.appendChild(swapRow);
+    const myRow = el("div", "wa-tr-settings-row");
+    myRow.appendChild(el("label", null, "My language"));
+    const mySelect = el("select");
+    mySelect.id = "wa-tr-set-my";
+    fillLangOptions(mySelect, settings.myLang);
+    myRow.appendChild(mySelect);
+    panel.appendChild(myRow);
+    const autoRow = toggleRow("Automatically translate incoming messages");
+    autoRow.input.id = "wa-tr-set-auto";
+    panel.appendChild(autoRow.row);
+    const autosendRow = el("div", "wa-tr-settings-row");
+    const autosendText = el("div", "wa-tr-settings-text");
+    autosendText.appendChild(el("label", null, "Automatically translate my messages before sending"));
+    autosendText.appendChild(el("p", null, "Your message is translated and sent right away, so you won't see the translation before it goes out. The original stays under the sent message."));
+    autosendRow.appendChild(autosendText);
+    const autosendToggle = el("label", "wa-tr-settings-toggle");
+    const autosendInput = el("input");
+    autosendInput.type = "checkbox";
+    autosendInput.id = "wa-tr-set-autosend";
+    autosendToggle.appendChild(autosendInput);
+    autosendToggle.appendChild(el("span", "wa-tr-settings-slider"));
+    autosendRow.appendChild(autosendToggle);
+    panel.appendChild(autosendRow);
+    const bugRow = el("div", "wa-tr-settings-row");
+    const bugLink = el("a", "wa-tr-bug-link", "Report a bug");
+    bugLink.href = "#";
+    bugLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      window.open(chrome.runtime.getURL("options.html") + "#bug-report", "_blank");
+      closeSettingsPanel();
+    });
+    bugRow.appendChild(bugLink);
+    panel.appendChild(bugRow);
+    backdrop.appendChild(panel);
     document.body.appendChild(backdrop);
 
-    const q = (sel) => backdrop.querySelector(sel);
-    q("#wa-tr-set-enabled").checked = chatEnabled();
-    q("#wa-tr-set-auto").checked = !!settings.autoTranslate;
-    q("#wa-tr-set-autosend").checked = !!settings.autoSendTranslate;
+    enabledRow.input.checked = chatEnabled();
+    autoRow.input.checked = !!settings.autoTranslate;
+    autosendInput.checked = !!settings.autoSendTranslate;
 
     // Every change here saves to THIS chat only — other chats keep
     // their own languages and toggles.
-    q("#wa-tr-set-enabled").addEventListener("change", async (e) => {
+    enabledRow.input.addEventListener("change", async (e) => {
       await saveChatSetting("enabled", e.target.checked);
       updateControlBar();
       refreshChatState();
     });
-    q("#wa-tr-set-partner").addEventListener("change", async (e) => {
+    partnerSelect.addEventListener("change", async (e) => {
       await saveChatSetting("partnerLang", e.target.value);
       refreshChatState();
     });
-    q("#wa-tr-set-my").addEventListener("change", async (e) => {
+    mySelect.addEventListener("change", async (e) => {
       await saveChatSetting("myLang", e.target.value);
       clearAllTranslations(); // old-language boxes must not stay — re-translate everything to the new language
       refreshChatState();
     });
-    q("#wa-tr-set-swap").addEventListener("click", async (e) => {
+    swapBtn.addEventListener("click", async (e) => {
       const btn = e.currentTarget;
       btn.classList.add("wa-tr-swapping");
       setTimeout(() => btn.classList.remove("wa-tr-swapping"), 300);
@@ -972,20 +1088,20 @@
       const oldPartner = settings.partnerLang;
       await saveChatSetting("myLang", oldPartner);
       await saveChatSetting("partnerLang", oldMy);
-      q("#wa-tr-set-my").value = oldPartner;
-      q("#wa-tr-set-partner").value = oldMy;
+      mySelect.value = oldPartner;
+      partnerSelect.value = oldMy;
       clearAllTranslations(); // languages swapped — old translations are in the wrong language now
       refreshChatState();
     });
-    q("#wa-tr-set-auto").addEventListener("change", async (e) => {
+    autoRow.input.addEventListener("change", async (e) => {
       await saveChatSetting("autoTranslate", e.target.checked);
       refreshChatState();
     });
-    q("#wa-tr-set-autosend").addEventListener("change", async (e) => {
+    autosendInput.addEventListener("change", async (e) => {
       await saveChatSetting("autoSendTranslate", e.target.checked);
       refreshChatState();
     });
-    q(".wa-tr-settings-close").addEventListener("click", closeSettingsPanel);
+    closeBtn.addEventListener("click", closeSettingsPanel);
     // The backdrop is pointer-events:none (so the chat stays scrollable
     // while the panel is open), so "click outside to close" lives on
     // the document instead. Clicks inside the panel or on the header

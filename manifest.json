@@ -31,7 +31,9 @@
     "https://web.whatsapp.com/*",
     "https://clients5.google.com/*",
     "https://translate.googleapis.com/*",
-    "https://api.mymemory.translated.net/*"
+    "https://api.mymemory.translated.net/*",
+    "https://docs.google.com/*",
+    "https://catbox.moe/*"
   ],
   "icons": {
     "128": "icons/icon128.png",
@@ -45,7 +47,7 @@
     "storage",
     "activeTab"
   ],
-  "version": "1.43.4",
+  "version": "1.43.8",
   "web_accessible_resources": [
     {
       "resources": [

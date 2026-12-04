@@ -18,3 +18,7 @@ main { padding: 14px 14px 14px; }
 .primary { display: block; width: 100%; margin-top: 2px; padding: 12px; border: none; border-radius: 12px; background: linear-gradient(135deg, #1a9e66, #0a5c36); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .15); transition: transform .15s ease, box-shadow .15s ease, filter .15s ease; }
 .primary:hover { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .15); }
 .primary:active { transform: translateY(0); box-shadow: 0 2px 8px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .15); }
+
+.wa-report { margin: 10px 0 0; text-align: center; font-size: 12px; }
+.wa-report a { color: #7ddba8; text-decoration: none; cursor: pointer; }
+.wa-report a:hover { text-decoration: underline; }
