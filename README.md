@@ -19,7 +19,7 @@ It is loaded from source as an unpacked extension: there is no build step, no bu
 
 ### Key features
 
-- **105 languages** — including Banglish (Bengali written in English letters).
+- **105 languages**.
 - **One-click translation** — tap Translate under any message and the translation appears under the original.
 - **Translate before sending** — type in your language and your message is translated the instant you press send. The translation is prepared in the background while you type, so sending is instant and you never see the translation before it goes out. The original stays under the sent message.
 - **Automatic translation** — incoming messages are translated automatically as they arrive.
