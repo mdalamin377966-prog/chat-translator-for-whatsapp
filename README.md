@@ -39,7 +39,7 @@ It is loaded from source as an unpacked extension: there is no build step, no bu
 ![Swap languages in one tap](screenshots/swap-languages.png)
 ![Settings for each chat](screenshots/per-chat-settings.png)
 ![Translate the whole chat in one tap](screenshots/translate-all.png)
-![70+ languages, including Banglish](screenshots/languages-banglish.png)
+![70+ languages](screenshots/languages-banglish.png)
 
 ---
 
