@@ -1,7 +1,7 @@
-# Chat Translator for WhatsApp
+# WhatsApp Translator
 
 <div align="center">
-  <img src="icons/icon128.png" alt="Chat Translator for WhatsApp Logo" width="128" height="128">
+  <img src="icons/icon128.png" alt="WhatsApp Translator Logo" width="128" height="128">
 
   **Translate WhatsApp Web messages with one click, automatically, and before sending**
 
@@ -13,7 +13,7 @@
 
 ## Overview
 
-Chat Translator for WhatsApp is a Chrome extension that translates WhatsApp Web messages in place. Tap **Translate** under any message to see it in your language, type in your own language and have the message translated before it sends, or let incoming messages translate themselves as they arrive.
+WhatsApp Translator is a Chrome extension that translates WhatsApp Web messages in place. Tap **Translate** under any message to see it in your language, type in your own language and have the message translated before it sends, or let incoming messages translate themselves as they arrive.
 
 It is loaded from source as an unpacked extension: there is no build step, no bundler and no tracking. The whole extension is plain HTML, CSS and JavaScript on Manifest V3. There is no account, no API key, and nothing is stored on any server — translation goes directly to Google Translate's free endpoints.
 
