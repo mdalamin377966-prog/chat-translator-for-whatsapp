@@ -39,7 +39,7 @@
     "48": "icons/icon48.png"
   },
   "manifest_version": 3,
-  "name": "Chat Translator for WhatsApp",
+  "name": "WhatsApp Translator",
   "options_page": "options.html",
   "permissions": [
     "storage",
