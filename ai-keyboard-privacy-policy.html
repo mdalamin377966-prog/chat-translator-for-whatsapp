@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Keyboard — Privacy Policy</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; color: #1a1a1a; line-height: 1.6; }
+  h1 { font-size: 28px; }
+  h2 { font-size: 20px; margin-top: 32px; }
+  .meta { color: #666; font-size: 14px; }
+  ul { padding-left: 22px; }
+</style>
+</head>
+<body>
+<h1>Privacy Policy — AI Keyboard</h1>
+<p class="meta">Effective date: December 7, 2026<br>
+Developer: Md Alamin<br>
+Contact: mdalamin377966@gmail.com</p>
+
+<p>AI Keyboard is an Android keyboard app. This policy explains what data the app processes, what leaves your device, and what never does. The keyboard works fully offline for typing; cloud features are optional and off by default.</p>
+
+<h2>1. What stays on your device</h2>
+<ul>
+  <li><strong>Your typing.</strong> Text you type is processed on your device. It is not uploaded, logged, or stored by the app, except as described below.</li>
+  <li><strong>Passwords, one-time codes, and card numbers.</strong> The keyboard detects password fields, email fields, and one-time-code fields, and blocks AI tools, voice typing, and clipboard features in them. Text that looks like an API key, a one-time code, or a card number is never sent to any cloud service.</li>
+  <li><strong>Clipboard history.</strong> If you use the clipboard history feature (on by default), copied text is kept locally on your device so you can paste it again. Clipboard content is never uploaded. The optional screenshot-history feature is off by default and only reads images in your screenshots folder, if you turn it on.</li>
+  <li><strong>Your personal dictionary.</strong> Words you add manually (maximum 100) are stored in the app's private storage on your device. The keyboard does not learn words automatically from what you type.</li>
+  <li><strong>Your API keys.</strong> Any API key you enter (Gemini, Groq, OpenRouter, Giphy) is stored encrypted on your device using Android Keystore (AES/GCM). Keys are never sent anywhere except to the service they belong to, and only when you use that feature.</li>
+  <li><strong>No account, no tracking.</strong> The app has no account system and collects no device ID, advertising ID, location, contacts, SMS, or call data. There are no ads, no analytics, and no third-party trackers in the app.</li>
+</ul>
+
+<h2>2. AI writing tools (only when you tap them)</h2>
+<p>When you tap an AI writing tool (Fix grammar, Word Tone, Ask AI, Rewrite) and you have set up a cloud provider, the selected text is sent to that provider so it can process it. Text is sent only when you tap the tool — never automatically. At most 12,000 characters are sent at a time.</p>
+<ul>
+  <li><strong>Google Gemini (free tier).</strong> Text is sent to Google's Gemini API. Google may use prompts sent on the free tier to improve its products.</li>
+  <li><strong>Groq.</strong> Text is sent to Groq's API.</li>
+  <li><strong>OpenRouter.</strong> Text is sent to OpenRouter, which forwards it to the model provider it selects. How that provider handles the text depends on the provider.</li>
+</ul>
+<p>Cloud AI is off by default. It only becomes active after you save a provider key <em>and</em> complete a separate consent step in the app. Saving a key alone does not authorize sending.</p>
+
+<h2>3. Live translation</h2>
+<p>Live translation runs on your device (Google ML Kit) by default — the text you type is translated locally and never sent to Gemini. An optional "Auto Gemini in Live Translate" setting exists; it is off by default, and only if you turn it on will entered text be sent to Gemini for translation. Google ML Kit may send performance metrics to Google.</p>
+<p>Typing suggestions are also off by default. If you turn them on, only the last 64 characters or the current sentence are sent to Gemini, secrets, web addresses, email addresses, and numbers of 4 or more digits are filtered out, and requests are limited to 6 per minute.</p>
+
+<h2>4. Voice typing</h2>
+<p>When you tap the microphone, your recorded voice is sent to Google Gemini to be transcribed. Recording starts only when you tap the mic, and the recorded clip is erased from memory after it is sent.</p>
+
+<h2>5. GIFs and stickers</h2>
+<p>When you open the GIF or sticker picker and search, your search words are sent to Giphy's free API so it can return results. Searches are limited to G-rated content.</p>
+
+<h2>6. Local AI models</h2>
+<p>You can download AI models (for example translation models) from inside the keyboard. Downloaded models run on your device. Model files are verified before use.</p>
+
+<h2>7. Permissions</h2>
+<p>The app requests only the permissions its visible features need: internet access (cloud AI, Giphy, model downloads), microphone (voice typing only, starts on tap), vibration (key haptics), notifications (foreground-service notice), and media-image access (only for the optional clipboard screenshot history, which is off by default). It does not request location, contacts, SMS, or call permissions.</p>
+
+<h2>8. Children's privacy</h2>
+<p>The app does not knowingly collect personal information from children. If you are a parent and believe your child has provided information through the app, contact us at the email above.</p>
+
+<h2>9. Changes to this policy</h2>
+<p>This policy may be updated when the app's features change. The effective date above will be updated, and the latest version will always be posted at this address.</p>
+
+<h2>10. Contact</h2>
+<p>If you have questions about this policy or the app's handling of your data, contact Md Alamin at mdalamin377966@gmail.com.</p>
+</body>
+</html>
